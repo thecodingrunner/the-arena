@@ -22,7 +22,10 @@ import { makeDecide, makeRandomDecide } from "@arena/agents";
 // - every random match runs to completion at 8 to 24 tributes
 // - the replay gives an identical log
 
-describe("matchLoop", () => {
+// These tests play many full matches each (up to ~85), and runMatch rebuilds every tribute's
+// memory each round, so they can exceed Vitest's 5 s default. A slow test is fine; a hang
+// still fails at 60 s. Parked in learning/questions.md: make witnessed incremental if needed.
+describe("matchLoop", { timeout: 60_000 }, () => {
   test("given an ended state, runMatch throws an error", async () => {
     const state = createMatch({
       matchId: "match-1",

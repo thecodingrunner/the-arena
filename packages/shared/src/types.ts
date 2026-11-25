@@ -374,6 +374,7 @@ export type Perception = {
     hidLastRound: boolean;
     allyId: TributeId | null;
   }[]; // same zone, alive, hidLastRound → valid hunt targets
+  pendingOffers: TributeId[];
   // later (step 9): recent events this tribute witnessed, memory, relationship tags
 };
 
@@ -416,7 +417,7 @@ export type Memory = {
 
 export type LlmResponse = {
   intent: string;
-  action: LlmAction;
+  action: Action;
   tagUpdates: { tributeId: string; tags: string[] }[];
   line: string;
 };

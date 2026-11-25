@@ -240,7 +240,7 @@ describe("decide", () => {
       received = { system, user };
       return replyWith();
     };
-    
+
     const kael = makeTributeConfig(); // t1, "Cautious and observant."
     const mara = makeTributeConfig({
       tributeId: "t2",
@@ -274,21 +274,382 @@ describe("decide", () => {
 
   // Alliances
 
-  test.todo("proposing to a visible tribute who already has an ally -> illegalProposal");
+  test("proposing to a visible tribute who already has an ally -> illegalProposal", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to form an alliance",
+        action: {
+          type: "propose_alliance",
+          tributeId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [
+        {
+          tributeId: "t2",
+          name: "Tribute Two",
+          hidLastRound: false,
+          allyId: "t3",
+        },
+      ],
+    });
 
-  test.todo("proposing while you already have an ally -> illegalProposal");
+    const decision = await decide(perception, memory, tags);
 
-  test.todo("proposing to someone who isn't visible -> illegalProposal");
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalProposal",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
 
-  test.todo("accepting from someone with no offer waiting for you -> illegalAccept");
+    expect(decision).toEqual(expected);
+  });
 
-  test.todo("betraying someone who isn't your ally, or isn't visible -> illegalBetray");
+  test("proposing while you already have an ally -> illegalProposal", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to form an alliance",
+        action: {
+          type: "propose_alliance",
+          tributeId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      self: {
+        ...makePerception().self,
+        allyId: "t3",
+      },
+    });
 
-  test.todo("hunting your ally -> illegalHunt");
+    const decision = await decide(perception, memory, tags);
 
-  test.todo("a valid accept passes through with source 'llm'");
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalProposal",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
 
-  test.todo("a valid proposal passes through with source 'llm'");
+    expect(decision).toEqual(expected);
+  });
 
-  test.todo("a valid betray passes through with source 'llm'");
+  test("proposing to someone who isn't visible -> illegalProposal", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to form an alliance",
+        action: {
+          type: "propose_alliance",
+          tributeId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [],
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalProposal",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("accepting from someone with no offer waiting for you -> illegalAccept", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to form an alliance",
+        action: {
+          type: "accept_alliance",
+          proposerId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({ pendingOffers: [] });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalAccept",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("accepting when you already have an alliance -> illegalAccept", async () => {
+
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to form an alliance",
+        action: {
+          type: "accept_alliance",
+          proposerId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [
+        {
+          tributeId: "t2",
+          name: "Tribute 2",
+          hidLastRound: false,
+          allyId: null
+        }
+      ],
+      self: {
+        ...makePerception().self,
+        allyId: "t3",
+      },
+      pendingOffers: ["t2"],
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalAccept",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("betraying someone who isn't your ally -> illegalBetray", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to betray a tribute that's not my ally",
+        action: {
+          type: "betray",
+          allyId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+        line: "I want to betray a tribute that's not my ally",
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [
+        {
+          tributeId: "t2",
+          name: "Tribute Two",
+          hidLastRound: false,
+          allyId: null,
+        },
+      ],
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalBetray",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("betraying someone who is your ally but isn't visible -> illegalBetray", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to betray a tribute that's not my ally",
+        action: {
+          type: "betray",
+          allyId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+        line: "I want to betray a tribute that's not my ally",
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [],
+      self: {
+        ...makePerception().self,
+        allyId: "t2",
+      },
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalBetray",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("hunting your ally -> illegalHunt", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I hunt my ally",
+        action: {
+          type: "hunt",
+          targetId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [
+        {
+          tributeId: "t2",
+          name: "Tribute Two",
+          hidLastRound: false,
+          allyId: "t1",
+        },
+      ],
+      self: {
+        ...makePerception().self,
+        allyId: "t2",
+      },
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "fallback",
+      reason: "illegalHunt",
+      action: fallbackAction(perception),
+      line: "",
+      tagUpdates: {},
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("a valid accept passes through with source 'llm'", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to ally",
+        action: {
+          type: "accept_alliance",
+          proposerId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+        line: "I want to ally",
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [
+        {
+          tributeId: "t2",
+          name: "Tribute Two",
+          hidLastRound: false,
+          allyId: null,
+        },
+      ],
+      pendingOffers: ["t2"],
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "llm",
+      action: { type: "accept_alliance", proposerId: "t2" },
+      line: "I want to ally",
+      tagUpdates: { t2: ["a", "b"] },
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("a valid proposal passes through with source 'llm'", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to ally",
+        action: {
+          type: "propose_alliance",
+          tributeId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+        line: "I want to ally",
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      visibleTributes: [
+        {
+          tributeId: "t2",
+          name: "Tribute Two",
+          hidLastRound: false,
+          allyId: null,
+        },
+      ],
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "llm",
+      action: { type: "propose_alliance", tributeId: "t2" },
+      line: "I want to ally",
+      tagUpdates: { t2: ["a", "b"] },
+    };
+
+    expect(decision).toEqual(expected);
+  });
+
+  test("a valid betray passes through with source 'llm'", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({
+        intent: "I want to betray my ally",
+        action: {
+          type: "betray",
+          allyId: "t2",
+        },
+        tagUpdates: [{ tributeId: "t2", tags: ["a", "b"] }],
+        line: "I want to betray my ally",
+      });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception({
+      self: {
+        ...makePerception().self,
+        allyId: "t2",
+      },
+      visibleTributes: [
+        {
+          tributeId: "t2",
+          name: "Tribute Two",
+          hidLastRound: false,
+          allyId: "t1",
+        },
+      ],
+    });
+
+    const decision = await decide(perception, memory, tags);
+
+    const expected: AgentDecision = {
+      source: "llm",
+      action: { type: "betray", allyId: "t2" },
+      line: "I want to betray my ally",
+      tagUpdates: { t2: ["a", "b"] },
+    };
+
+    expect(decision).toEqual(expected);
+  });
 });

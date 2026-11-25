@@ -52,7 +52,10 @@ export function makeDecide(
 
     if (action.type === "hunt") {
       if (
-        !perception.visibleTributes.some((t) => t.tributeId === action.targetId)
+        // Not in visible tributes
+        !perception.visibleTributes.some((t) => t.tributeId === action.targetId) ||
+        // target is an ally
+        perception.visibleTributes.some((t) => (t.tributeId === action.targetId) && (perception.self.allyId === action.targetId))
       ) {
         return fallback("illegalHunt");
       }
@@ -61,6 +64,45 @@ export function makeDecide(
     if (action.type === "move_to") {
       if (!perception.adjacentZoneIds.includes(action.zoneId)) {
         return fallback("illegalMove");
+      }
+    }
+
+    if (action.type === "propose_alliance") {
+      if (perception.self.allyId !== null) {
+        return fallback("illegalProposal");
+      }
+
+      const targetTribute = perception.visibleTributes.filter((t) => t.tributeId === action.tributeId)[0];
+      if (!targetTribute) {
+        return fallback("illegalProposal");
+      } 
+      if (targetTribute!.allyId !== null) {
+        return fallback("illegalProposal");
+      }
+    }
+
+    if (action.type === "betray") {
+      const hasTargetTribute = perception.visibleTributes.some((t) => t.tributeId === action.allyId);
+
+      if (!hasTargetTribute) {
+        return fallback("illegalBetray");
+      }
+      if (action.allyId !== perception.self.allyId) {
+        return fallback("illegalBetray");
+      }
+    }
+
+    if (action.type === "accept_alliance") {
+      const hasOffer = perception.pendingOffers.includes(action.proposerId);
+
+      // check if the proposer id exists in pending offers
+      if (!hasOffer) {
+        return fallback("illegalAccept");
+      }
+
+      // check whether the tribute already has an ally
+      if (perception.self.allyId !== null) {
+        return fallback("illegalAccept");
       }
     }
 

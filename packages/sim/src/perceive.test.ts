@@ -194,4 +194,33 @@ describe("perceive", () => {
 
     expect(before).toEqual(snapshot);
   });
+
+  test("pending offers are added to the Perception", () => {
+    const before = createMatch(makeConfig({ seed: 1 }));
+
+    before.pendingProposals = [
+      {
+        proposalId: "p1",
+        proposerId: "t2",
+        targetId: "t1",
+        round: 1,
+      },
+      {
+        proposalId: "p2",
+        proposerId: "t3",
+        targetId: "t1",
+        round: 1,
+      },
+      {
+        proposalId: "p2",
+        proposerId: "t3",
+        targetId: "t2",
+        round: 1,
+      }
+    ];
+
+    const perception = perceive(before, before.tributes[0]!.tributeId);
+
+    expect(perception.pendingOffers).toEqual(["t2", "t3"]);
+  });
 });

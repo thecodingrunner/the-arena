@@ -44,6 +44,7 @@ export function makePerception(
     visibleTributes: [
       { tributeId: "t2", name: "Tribute Two", hidLastRound: false, allyId: null },
     ],
+    pendingOffers: [],
     ...overrides,
   };
 }

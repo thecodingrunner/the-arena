@@ -59,6 +59,7 @@ export function perceive(state: GameState, tributeId: TributeId): Perception {
     },
     adjacentZoneIds: adjacentZoneIds, // → valid move_to targets
     visibleTributes: visibleTributes, // same zone, alive, hidLastRound → valid hunt targets
+    pendingOffers: state.pendingProposals.filter((p) => p.targetId === tribute.tributeId).map((p) => p.proposerId),
     // later (step 9): recent events this tribute witnessed, memory, relationship tags
   };
 }
