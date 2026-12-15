@@ -50,6 +50,10 @@ Your hunger rises by ${HUNGER_TICK} each round, after hitting ${MAX_HUNGER}, you
 You can lose health by being attacked by other tributes, or from hunger
 You can only move to adjacent zones, and some paths are one-way
 You can only have one ally, offers last one round, hunting withdraws an offer
+An ally can't attack you unless they betray you first
+a betrayal is an attack on your ally, with a +${Math.round(SURPRISE_HIT_BONUS * 100)}% surprise bonus to hit
+a hit pin them (they can't fight back that round)
+the only way out of an alliance is betrayal or death
 Sponsors may send items such as:
 ${sponsorItemDefinitions.map((g) => `- ${g.name}: ${g.effects.map((e) => `${e.kind} ${e.amount}`).join(", ")}`).join("\n")}
 
@@ -59,7 +63,6 @@ Foraging lowers hunger, food (-${HUNGER_VALUE.food} hunger) lowers more than wat
 Hiding makes you harder to spot, for this round only. It protects you from tributes who act after you.
 Only tributes that were in the same zone at the start of the round can attack you, so if no tributes are listed under 'Tributes here', no one can attack you this round.
 Moving to another zone increases your hunger (+${HUNGER_PER_MOVE_COST} per move cost, reduced by your endurance stat) on top of the usual rise each round.
-The betrayal surprise bonus is ${Math.round(SURPRISE_HIT_BONUS * 100)}%
 
 The impact of stats on the game and action success:
 Stealth helps the hider avoid being found by the attacker
@@ -68,7 +71,7 @@ Stealth + Intelligence decide who acts first
 Intelligence improves foraging success
 Agility helps you dodge attacks
 Endurance slows hunger and reduces damage taken
-Charisma reduces the chances of being betrayed, and increases the chances of successfully betraying
+A high charisma makes betrayals against you less likely to land
 
 Each weapon's damage and hit chance is increased by a certain stat:
 ${weaponSection()}
@@ -79,9 +82,9 @@ The action menu:
 { type: "rest" }
 { type: "hunt", targetId: string } 
 { type: "move_to", zoneId: string }
-{ type: "propose_alliance"; tributeId: string }
-{ type: "accept_alliance"; proposerId: string }
-{ type: "betray"; allyId: string }
+{ type: "propose_alliance", tributeId: string }
+{ type: "accept_alliance", proposerId: string }
+{ type: "betray", allyId: string }
 
 For the output:
 - intent: one short sentence about your plan. Shorter means cheaper and faster.
@@ -137,9 +140,7 @@ You now: hp ${hp}/${MAX_HP} · hunger ${hunger}/${MAX_HUNGER} (higher is worse)$
 Your ally: ${perception.self.allyId !== null ? `${names[perception.self.allyId]} (${perception.self.allyId})` : "none"}
 Your zone: ${zoneId} · food ${food} · water ${water} · cover ${cover}
 Tributes here:
-${listNewlineOrNone(visibleTributes.map((t) => `${t.name} (${t.tributeId})${t.hidLastRound ? ", hid last round" : ""}`))}
-
-${perception.visibleTributes.map((tribute) => (tribute.allyId !== null ? `${label(tribute.tributeId, names, perception.self.tributeId)}, allied with ${label(tribute.allyId, names, perception.self.tributeId)}` : null)).join("\n")}
+${listNewlineOrNone(visibleTributes.map((t) => `${t.name} (${t.tributeId})${t.hidLastRound ? ", hid last round" : ""}${t.allyId !== null ? `, allied with ${label(t.allyId, names, perception.self.tributeId)}` : ""}`))}
 
 You can do this round:
 ${printLegalActions(legalActions(perception))}

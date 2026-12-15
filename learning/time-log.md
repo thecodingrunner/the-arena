@@ -9,7 +9,7 @@ Check this against the log at the end of each week. The **hours** column is the 
 | Part | Est. hours | Running total by end | Aim to finish by | Actual date | Actual total |
 | ---- | ---------- | -------------------- | ---------------- | ----------- | ------------ |
 | P1 step 9: LLM loop | 14 | ~104 | Mon 17 Nov | Tue 18 Nov | 125.5 |
-| P1 step 10: alliances | 10 | ~114 | Thu 20 Nov | | |
+| P1 step 10: alliances | 10 | ~114 | Thu 20 Nov | Mon 15 Dec | 146.5 |
 | P1 step 11: arena events and hazards | 9 | ~123 | Sun 23 Nov | | |
 | P1 step 12: four arenas as rules data | 4 | ~127 | Mon 24 Nov | | |
 | P1 step 13: narrator | 6 | ~133 | Wed 26 Nov | | |
@@ -51,9 +51,12 @@ Check this against the log at the end of each week. The **hours** column is the 
 | 2026-11-16 |   8.5 | 2.4         | Step 9: remember(), system prompt, user message   |       |
 | 2026-11-17 |   1   | 1.0         | Step 9: Claude call design (structured outputs, CallModel, ModelResult) | |
 | 2026-11-18 |   9   | 3.9         | Step 9: decide with gates, Claude adapter, smoke test, parallel runMatch (step 9 code done) | |
-| 2026-11-19 |   4   | 1.4         | Step 9: remember(), system prompt, user message   |       |
-| 2026-11-20 |   10  | 2.0         | Step 9: remember(), system prompt, user message   |       |
+| 2026-11-19 |   4   | 1.4         | Step 9: first real Claude match (0% fallbacks, ~3p), playtest notes; step 10 /arch begins | |
+| 2026-11-20 |   10  | 2.0         | Step 10: alliance design doc, types, sim propose/accept/betray, describeEvent lines | |
+| 2026-11-21 |   1   | 0.6         | Step 10: pinned betrayer, witnessed alliance rules, surpriseBonus tests | |
+| 2026-11-25 |   1   | 0.2         | Step 10: decide game gate for alliances, pendingOffers in perceive | |
+| 2026-12-15 |   5   | 3.2         | Step 10: legalActions, prompt alliance menu and rules, random agent, alliance facts, one-ally fixes, hunt schema fix (step 10 done) | Back after Vietnam and another project |
 
-**Running total:** 135.5 / 250 hours (to 2026-11-18)
-**With Claude total:** 58.9 hours
-**Ratio (with Claude / total):** 45%
+**Running total:** 146.5 / 250 hours (to 2026-12-15)
+**With Claude total:** 64.3 hours
+**Ratio (with Claude / total):** 44%
