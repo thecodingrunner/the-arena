@@ -11,3 +11,6 @@ export const HUNGER_VALUE = { food: 30, water: 15 } as const;
 export const HUNGER_TICK = 10;
 export const HUNGER_HEALTH_COST = 10; // hunger costs health
 export const HUNGER_PER_MOVE_COST = 3;
+
+export const SURPRISE_HIT_BONUS = 0.2;
+export const CHARISMA_BETRAYAL_FORESIGHT = 0.02;

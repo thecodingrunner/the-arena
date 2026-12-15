@@ -12,7 +12,9 @@ const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hide") }),
   z.object({ type: z.literal("forage") }),
   z.object({ type: z.literal("move_to"), zoneId: z.string() }),
-  z.object({ type: z.literal("hunt"), targetId: z.string() }),
+  z.object({ type: z.literal("betray"), allyId: z.string() }),
+  z.object({ type: z.literal("accept_alliance"), proposerId: z.string() }),
+  z.object({ type: z.literal("propose_alliance"), tributeId: z.string() }),
 ]);
 
 export const llmResponseSchema = z.object({

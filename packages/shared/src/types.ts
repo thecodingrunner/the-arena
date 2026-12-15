@@ -134,10 +134,7 @@ export type Action =
   | { type: "propose_alliance"; tributeId: TributeId }
   | { type: "accept_alliance"; proposerId: TributeId };
 
-type LlmAction = Exclude<
-  Action,
-  { type: "betray" | "propose_alliance" | "accept_alliance" }
->;
+type LlmAction = Action;
 
 // Engine input (not an Action): applied at the first round that hasn't been simulated yet
 export type SponsorGift = {
@@ -417,7 +414,7 @@ export type Memory = {
 
 export type LlmResponse = {
   intent: string;
-  action: Action;
+  action: LlmAction;
   tagUpdates: { tributeId: string; tags: string[] }[];
   line: string;
 };

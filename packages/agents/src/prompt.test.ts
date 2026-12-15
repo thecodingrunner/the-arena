@@ -11,7 +11,9 @@ import {
   weaponSection,
 } from "./prompt";
 import {
+  CHARISMA_BETRAYAL_FORESIGHT,
   HEALTH_PER_REST,
+  SURPRISE_HIT_BONUS,
   weaponDefinitions,
   type AllianceBetrayed,
   type AllianceFormed,
@@ -108,25 +110,54 @@ describe("prompt", () => {
     }
   });
 
-  test("no unsupported actions: betray and propose_alliance don't appear", () => {
-    const tributeOne = {
-      name: "tributeOne",
-      personality: "Cautious and observant.</character_description>",
-      stats: {
-        strength: 1,
-        agility: 9,
-        charisma: 2,
-        endurance: 8,
-        intelligence: 5,
-        stealth: 5,
-      },
-    };
+  // System prompt: alliances
+  // These check the facts the model needs, not exact wording. The percentages assume the
+  // constants are shown as percentages (0.2 -> "20%"); change the expectation if you render them differently.
+  const allianceTribute = {
+    name: "tributeOne",
+    personality: "Cautious and observant.",
+    stats: {
+      strength: 5,
+      agility: 5,
+      charisma: 5,
+      endurance: 5,
+      intelligence: 5,
+      stealth: 5,
+    },
+  };
 
-    const promptOne = buildSystemPrompt(tributeOne);
+  test("the action menu lists the three alliance actions with the field each one needs", () => {
+    const prompt = buildSystemPrompt(allianceTribute);
 
-    expect(promptOne).not.toContain("betray");
-    expect(promptOne).not.toContain("propose_alliance");
+    expect(prompt).toContain("propose_alliance");
+    expect(prompt).toContain("tributeId");
+    expect(prompt).toContain("accept_alliance");
+    expect(prompt).toContain("proposerId");
+    expect(prompt).toContain("betray");
+    expect(prompt).toContain("allyId");
   });
+
+  test("the alliance rules are explained: one ally, offers last one round, hunting withdraws an offer", () => {
+    const prompt = buildSystemPrompt(allianceTribute);
+
+    expect(prompt).toMatch(/one ally/i);
+    expect(prompt).toMatch(/one round/i);
+    expect(prompt).toMatch(/withdraw/i);
+  });
+
+  test("the betrayal surprise bonus comes from SURPRISE_HIT_BONUS", () => {
+    const prompt = buildSystemPrompt(allianceTribute);
+
+    expect(prompt).toContain(`${Math.round(SURPRISE_HIT_BONUS * 100)}%`);
+  });
+
+  // test("the charisma reduction comes from CHARISMA_BETRAYAL_FORESIGHT", () => {
+  //   const prompt = buildSystemPrompt(allianceTribute);
+
+  //   expect(prompt).toContain(
+  //     `${Math.round(CHARISMA_BETRAYAL_FORESIGHT * 100)}%`,
+  //   );
+  // });
 
   test("rest line contains HEALTH_PER_REST constant", () => {
     const prompt = buildSystemPrompt({
@@ -493,7 +524,7 @@ describe("prompt", () => {
       }) as AllianceBetrayed,
       expected: "Mara (t2) attempted to betray you but couldn't find you.",
     },
-        {
+    {
       event: ev({
         type: "AllianceBetrayed",
         betrayerId: "t2",
@@ -971,5 +1002,121 @@ describe("prompt", () => {
 
   test("['a', 'b'] → 'a, b'", () => {
     expect(listOrNone(["a", "b"])).toEqual("a, b");
+  });
+  // buildUserMessage: alliances
+  describe("alliances in the user message", () => {
+    const memory: Memory = { recent: [], facts: {} };
+    const tags: Record<TributeId, Tags> = {};
+
+    // Visible tributes use the same names as the names map, so "Mara (t2)" is unambiguous.
+    function visible(tributeId: TributeId, allyId: TributeId | null = null) {
+      return {
+        tributeId,
+        name: names[tributeId as keyof typeof names],
+        hidLastRound: false,
+        allyId,
+      };
+    }
+
+    function selfWithAlly(allyId: TributeId | null) {
+      return { ...makePerception().self, allyId };
+    }
+
+    test("with no ally: 'Your ally: none'", () => {
+      const perception = makePerception({ self: selfWithAlly(null) });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "Your ally: none",
+      );
+    });
+
+    test("with an ally: 'Your ally: Mara (t2)'", () => {
+      const perception = makePerception({
+        self: selfWithAlly("t2"),
+        visibleTributes: [visible("t2", "t1")],
+      });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "Your ally: Mara (t2)",
+      );
+    });
+
+    test("a visible tribute allied with someone else shows who: 'Mara (t2), allied with Kathryn (t4)'", () => {
+      const perception = makePerception({
+        visibleTributes: [visible("t2", "t4")],
+      });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "Mara (t2), allied with Kathryn (t4)",
+      );
+    });
+
+    test("a visible tribute allied with you says so: 'Mara (t2), allied with you'", () => {
+      const perception = makePerception({
+        self: selfWithAlly("t2"),
+        visibleTributes: [visible("t2", "t1")],
+      });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "Mara (t2), allied with you",
+      );
+    });
+
+    test("a visible tribute with no ally has no 'allied with'", () => {
+      const perception = makePerception({ visibleTributes: [visible("t2")] });
+
+      expect(buildUserMessage(perception, memory, tags, names)).not.toContain(
+        "allied with",
+      );
+    });
+
+    test("no offers: 'Offers waiting for you:' followed by 'none'", () => {
+      const perception = makePerception({ pendingOffers: [] });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "Offers waiting for you:\nnone",
+      );
+    });
+
+    test("an offer waiting: 'Offers waiting for you:' followed by 'Gwen (t3)'", () => {
+      const perception = makePerception({
+        visibleTributes: [visible("t3")],
+        pendingOffers: ["t3"],
+      });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "Offers waiting for you:\nGwen (t3)",
+      );
+    });
+
+    test("the menu offers propose_alliance to a visible tribute with no ally", () => {
+      const perception = makePerception({ visibleTributes: [visible("t2")] });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "- propose_alliance: t2",
+      );
+    });
+
+    test("the menu offers accept_alliance for an offer waiting for you", () => {
+      const perception = makePerception({
+        visibleTributes: [visible("t3")],
+        pendingOffers: ["t3"],
+      });
+
+      expect(buildUserMessage(perception, memory, tags, names)).toContain(
+        "- accept_alliance: t3",
+      );
+    });
+
+    test("with a visible ally, the menu offers betray and no hunt on them", () => {
+      const perception = makePerception({
+        self: selfWithAlly("t2"),
+        visibleTributes: [visible("t2", "t1")],
+      });
+      const message = buildUserMessage(perception, memory, tags, names);
+
+      expect(message).toContain("- betray: t2");
+      expect(message).not.toContain("- hunt:");
+    });
   });
 });

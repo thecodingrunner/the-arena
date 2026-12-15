@@ -1,5 +1,6 @@
 import {
-    MAX_LINE_LENGTH,
+  MAX_LINE_LENGTH,
+  type Action,
   type AgentDecision,
   type FallbackReason,
   type Memory,
@@ -12,6 +13,7 @@ import type { CallModel } from "./modelResult";
 import { buildSystemPrompt, buildUserMessage } from "./prompt";
 import { convertTagUpdates } from "./convertTagUpdates";
 import { fallbackAction } from "./fallback";
+import { actionTarget, legalActions } from "./legalActions";
 
 export function makeDecide(
   callModel: CallModel,
@@ -50,59 +52,28 @@ export function makeDecide(
 
     // game gate
 
-    if (action.type === "hunt") {
-      if (
-        // Not in visible tributes
-        !perception.visibleTributes.some((t) => t.tributeId === action.targetId) ||
-        // target is an ally
-        perception.visibleTributes.some((t) => (t.tributeId === action.targetId) && (perception.self.allyId === action.targetId))
-      ) {
-        return fallback("illegalHunt");
-      }
-    }
+    const legal: Action[] = legalActions(perception);
 
-    if (action.type === "move_to") {
-      if (!perception.adjacentZoneIds.includes(action.zoneId)) {
-        return fallback("illegalMove");
-      }
-    }
-
-    if (action.type === "propose_alliance") {
-      if (perception.self.allyId !== null) {
-        return fallback("illegalProposal");
-      }
-
-      const targetTribute = perception.visibleTributes.filter((t) => t.tributeId === action.tributeId)[0];
-      if (!targetTribute) {
-        return fallback("illegalProposal");
-      } 
-      if (targetTribute!.allyId !== null) {
-        return fallback("illegalProposal");
-      }
-    }
-
-    if (action.type === "betray") {
-      const hasTargetTribute = perception.visibleTributes.some((t) => t.tributeId === action.allyId);
-
-      if (!hasTargetTribute) {
-        return fallback("illegalBetray");
-      }
-      if (action.allyId !== perception.self.allyId) {
-        return fallback("illegalBetray");
-      }
-    }
-
-    if (action.type === "accept_alliance") {
-      const hasOffer = perception.pendingOffers.includes(action.proposerId);
-
-      // check if the proposer id exists in pending offers
-      if (!hasOffer) {
-        return fallback("illegalAccept");
-      }
-
-      // check whether the tribute already has an ally
-      if (perception.self.allyId !== null) {
-        return fallback("illegalAccept");
+    if (!legal.some((a) => actionKey(a) === actionKey(action))) {
+      switch (action.type) {
+        case "hunt":
+          return fallback("illegalHunt");
+        case "move_to":
+          return fallback("illegalMove");
+        case "propose_alliance":
+          return fallback("illegalProposal");
+        case "betray":
+          return fallback("illegalBetray");
+        case "accept_alliance":
+          return fallback("illegalAccept");
+        case "forage":
+        case "rest":
+        case "hide":
+          throw new Error(`${action.type} should always be legal`);
+        default: {
+          const unhandled: never = action;
+          return unhandled;
+        }
       }
     }
 
@@ -122,4 +93,9 @@ export function makeDecide(
       ),
     };
   };
+}
+
+function actionKey(action: Action): string {
+  const t = actionTarget(action);
+  return t === null ? action.type : `${action.type}:${t}`;
 }

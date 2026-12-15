@@ -1,5 +1,6 @@
 import {
   arenaDefinitions,
+  CHARISMA_BETRAYAL_FORESIGHT,
   HEALTH_PER_REST,
   HUNGER_HEALTH_COST,
   HUNGER_PER_MOVE_COST,
@@ -7,6 +8,7 @@ import {
   HUNGER_VALUE,
   MAX_HP,
   MAX_HUNGER,
+  SURPRISE_HIT_BONUS,
   weaponDefinitions,
   type Action,
   type AllianceProposalFailed,
@@ -26,7 +28,6 @@ import { createRng } from "./rng";
 import {
   AGILITY_DODGE_BONUS,
   BASE_HIT_RATE,
-  CHARISMA_BETRAYAL_FORESIGHT,
   ENDURANCE_TOUGHNESS_BONUS,
   FORAGE_BASE_CHANCE,
   FORAGE_MAX_CHANCE,
@@ -38,7 +39,6 @@ import {
   MIN_DAMAGE,
   MIN_HIT_CHANCE,
   SPOTTING_DIE,
-  SURPRISE_HIT_BONUS,
   WEAPON_DAMAGE_BONUS,
   WEAPON_HIT_RATE_BONUS,
 } from "./rules";

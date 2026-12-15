@@ -19,7 +19,7 @@ import { fallbackAction } from "./fallback";
 import type { CallModel } from "./modelResult";
 
 describe("decide", () => {
-  const names = { t1: "Kael", t2: "Tribute Two" };
+  const names = { t1: "Kael", t2: "Tribute Two", t3: "Tribute Three" };
   const tributes: TributeConfig[] = [makeTributeConfig()];
   const memory: Memory = { recent: [], facts: {} };
   const tags: Record<TributeId, Tags> = {};

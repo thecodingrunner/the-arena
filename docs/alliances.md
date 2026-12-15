@@ -26,6 +26,7 @@ The design for alliances: how they form, how they end, and what each package has
 | No peaceful exit | An alliance only ends by betrayal or death |
 | Death ends it | When a member dies (from anything), the alliance is removed from `GameState.alliances` (**open:** emit an event, or is `TributeDied` enough?) |
 | A pinned betrayer | the betrayal fails, and the alliance survives |
+| Accepting conditions | accepting needs the proposer to be visible and unallied, otherwise the gate rejects it |
 
 ## Events
 

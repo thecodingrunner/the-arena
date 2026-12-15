@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { surpriseBonus } from "./resolveRound";
-import { SURPRISE_HIT_BONUS } from "./rules";
+import { SURPRISE_HIT_BONUS } from "@arena/shared";
 
 describe("surpriseBonus", () => {
   test("charisma 10 clamps the bonus to 0", () => {
