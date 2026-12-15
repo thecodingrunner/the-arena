@@ -1,8 +1,8 @@
 # Time Log
 
-Budget: **250 hours** by 2026-12-31.
+Budget: **~265 hours**, MVP live by **Fri 9 Jan 2027** (backstop Mon 19 Jan). Re-planned on 2026-12-15; the original target was 250 hours by 2026-12-31.
 
-## MVP checkpoints (planned 2026-11-12)
+## MVP checkpoints (planned 2026-11-12, superseded on 2026-12-15)
 
 Check this against the log at the end of each week. The **hours** column is the real check; the dates assume the remaining hours are spread evenly to the end of December.
 
@@ -23,6 +23,28 @@ Check this against the log at the end of each week. The **hours** column is the 
 | Buffer | ~13 | 250 | 27–31 Dec | | |
 
 **If a checkpoint slips** by more than 2 days or about 10% of its hours: move the next non-core part into shipping mode (Phase 3 first, then 2b polish such as wobble and haze, then 4b's UI). **If Phase 1 isn't done by about 3 Dec:** discuss moving the date into early January or cutting 2b to flat shading.
+
+## Re-plan (2026-12-15)
+
+After step 10: 146.5 hours used. Learning work has been running at about 2× the original estimates (step 10: ~21h against 10), so learn parts are re-estimated at ~1.5× and ship parts (Claude writes, Finn reviews) at ~0.5×. Pace: **~30 hours a week** (dates assume about 4.3h a day, every day; the holidays will probably cost some of that, which is what the backstop is for).
+
+**Learn vs ship rule for the rest of the MVP:** ship whatever has the least learning value and is most repetitive.
+
+| Part | Mode | Est. hours | Running total by end | Aim to finish by | Actual date | Actual total |
+| ---- | ---- | ---------- | -------------------- | ---------------- | ----------- | ------------ |
+| P1 step 11: arena events and hazards | Learn zone closing and forced moves; ship hazard data | 13 | ~160 | Thu 18 Dec | | |
+| P1 step 12: four arenas as rules data | Ship | 2 | ~162 | Fri 19 Dec | | |
+| P1 step 13: narrator | Ship, learn only the design (what it sees, no spoilers) | 4 | ~166 | Sat 20 Dec | | |
+| P1 step 14: playtest, tuning, cost per match | Ship the batch runner and stats; tuning decisions are Finn's | 5 | ~171 | **Sun 21 Dec (Phase 1 done)** | | |
+| P2a: Glass Flats scene and playback | Learn the scene and playback; ship R3F setup and camera presets | 30 | ~201 | Sun 28 Dec | | |
+| P2b: console look, hazards, performance | Ship | 8 | ~209 | Tue 30 Dec | | |
+| P3: creator | Ship | 5 | ~214 | Wed 31 Dec | | |
+| P4a: live solo match | Learn WebSockets and the server loop; ship the UI | 28 | ~242 | Tue 6 Jan | | |
+| P4b: sponsoring and round buffer | Mostly ship | 6 | ~248 | Thu 8 Jan | | |
+| P4c: protection and deploy | Ship | 8 | ~256 | **Fri 9 Jan (MVP live)** | | |
+| Buffer | | ~10 | ~266 | Mon 19 Jan (backstop) | | |
+
+**If a checkpoint slips** by more than 2 days: move the next learn part's boilerplate into shipping first (P2a's scene setup, then P4a's UI), before cutting features. **If Phase 1 isn't done by about Tue 23 Dec:** discuss cutting P2b to flat shading.
 
 ## Daily log
 
