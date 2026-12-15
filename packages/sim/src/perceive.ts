@@ -4,6 +4,7 @@ import {
   type Perception,
   type TributeId,
 } from "@arena/shared";
+import { allyOf } from "./alliances";
 import { canSee } from "./visibility";
 
 export function perceive(state: GameState, tributeId: TributeId): Perception {
@@ -32,7 +33,7 @@ export function perceive(state: GameState, tributeId: TributeId): Perception {
       tributeId: t.tributeId,
       name: t.name,
       hidLastRound: t.hiding,
-      allyId: t.allyId,
+      allyId: allyOf(state, t.tributeId),
     };
   });
 
@@ -49,7 +50,7 @@ export function perceive(state: GameState, tributeId: TributeId): Perception {
       stats: { ...tribute.stats },
       position: tribute.position,
       inventory: tribute.inventory.map((i) => ({ ...i })),
-      allyId: tribute.allyId,
+      allyId: allyOf(state, tribute.tributeId),
     },
     zone: {
       zoneId: zone.zoneId,
@@ -59,7 +60,9 @@ export function perceive(state: GameState, tributeId: TributeId): Perception {
     },
     adjacentZoneIds: adjacentZoneIds, // → valid move_to targets
     visibleTributes: visibleTributes, // same zone, alive, hidLastRound → valid hunt targets
-    pendingOffers: state.pendingProposals.filter((p) => p.targetId === tribute.tributeId).map((p) => p.proposerId),
+    pendingOffers: state.pendingProposals
+      .filter((p) => p.targetId === tribute.tributeId)
+      .map((p) => p.proposerId),
     // later (step 9): recent events this tribute witnessed, memory, relationship tags
   };
 }

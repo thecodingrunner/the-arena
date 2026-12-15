@@ -216,11 +216,48 @@ describe("perceive", () => {
         proposerId: "t3",
         targetId: "t2",
         round: 1,
-      }
+      },
     ];
 
     const perception = perceive(before, before.tributes[0]!.tributeId);
 
     expect(perception.pendingOffers).toEqual(["t2", "t3"]);
+  });
+  test("allyId comes from state.alliances: your ally is self.allyId, and their entry points back at you", () => {
+    const before = createMatch(makeConfig({ seed: 1 }));
+    for (const t of before.tributes) t.position = "centre";
+    before.alliances = [{ allianceId: "a1", memberIds: ["t1", "t2"] }];
+
+    const perception = perceive(before, "t1");
+
+    expect(perception.self.allyId).toBe("t2");
+    expect(
+      perception.visibleTributes.find((t) => t.tributeId === "t2")?.allyId,
+    ).toBe("t1");
+  });
+
+  test("with no alliances, self and every visible tribute have allyId null", () => {
+    const before = createMatch(makeConfig({ seed: 1 }));
+    for (const t of before.tributes) t.position = "centre";
+
+    const perception = perceive(before, "t1");
+
+    expect(perception.self.allyId).toBeNull();
+    expect(perception.visibleTributes.every((t) => t.allyId === null)).toBe(
+      true,
+    );
+  });
+
+  test("a visible tribute allied with someone else shows that ally", () => {
+    const before = createMatch(makeConfig({ seed: 1 }));
+    for (const t of before.tributes) t.position = "centre";
+    before.alliances = [{ allianceId: "a1", memberIds: ["t2", "t3"] }];
+
+    const perception = perceive(before, "t1");
+
+    expect(perception.self.allyId).toBeNull();
+    expect(
+      perception.visibleTributes.find((t) => t.tributeId === "t2")?.allyId,
+    ).toBe("t3");
   });
 });

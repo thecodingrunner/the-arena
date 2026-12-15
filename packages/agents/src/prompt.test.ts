@@ -823,6 +823,66 @@ describe("prompt", () => {
     expect(() => factsSection(facts, "t1", names)).toThrow("t9");
   });
 
+  // factsSection: alliance facts (checks each part, not the full line, so you choose the order)
+
+  test("alliedWith -> 'allied with Kathryn (t4)'", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "river", round: 3 }, alliedWith: ["t4"] },
+    };
+
+    expect(factsSection(facts, "t1", names)[0]).toContain(
+      "allied with Kathryn (t4)",
+    );
+  });
+
+  test("alliedWith containing you -> 'allied with you'", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "river", round: 3 }, alliedWith: ["t1"] },
+    };
+
+    expect(factsSection(facts, "t1", names)[0]).toContain("allied with you");
+  });
+
+  test("betrayedYou -> 'betrayed you (round 7)'", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "river", round: 7 }, betrayedYou: 7 },
+    };
+
+    expect(factsSection(facts, "t1", names)[0]).toContain(
+      "betrayed you (round 7)",
+    );
+  });
+
+  test("youBetrayed -> 'you betrayed them (round 5)'", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "river", round: 5 }, youBetrayed: 5 },
+    };
+
+    expect(factsSection(facts, "t1", names)[0]).toContain(
+      "you betrayed them (round 5)",
+    );
+  });
+
+  test("betrayed -> 'betrayed Kathryn (t4)'", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "river", round: 3 }, betrayed: ["t4"] },
+    };
+
+    expect(factsSection(facts, "t1", names)[0]).toContain(
+      "betrayed Kathryn (t4)",
+    );
+  });
+
+  test("no alliance facts -> no 'allied' or 'betrayed' in the line", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "river", round: 3 } },
+    };
+    const line = factsSection(facts, "t1", names)[0];
+
+    expect(line).not.toContain("allied");
+    expect(line).not.toContain("betrayed");
+  });
+
   // tagsSection
 
   test("{ 't4': ['dangerous', 'avoid'] } → 'Kathryn (t4): dangerous, avoid'", () => {

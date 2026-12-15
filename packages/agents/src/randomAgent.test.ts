@@ -11,6 +11,7 @@ import { makePerception } from "./testFixtures";
 import { randomAgent } from "./randomAgent";
 import { createRng } from "@arena/sim";
 import type { Action } from "@arena/shared";
+import { legalActions } from "./legalActions";
 
 describe("randomAgent", () => {
   test("when hunt is selected, the hunt target is in visibleTributes, and all visibleTributes are selected at least once", () => {
@@ -96,11 +97,8 @@ describe("randomAgent", () => {
       adjacentZoneIds: [],
     });
 
-    const possibleActions: Action["type"][] = [
-      "forage",
-      "hide",
-      "rest",
-      "hunt",
+    const possibleActions = [
+      ...new Set(legalActions(perception).map((a) => a.type)),
     ];
     const completedActions: Action["type"][] = [];
 
@@ -118,12 +116,8 @@ describe("randomAgent", () => {
   test("over many seeds, each possible action type shows up at least once", () => {
     const perception = makePerception({});
 
-    const possibleActions: Action["type"][] = [
-      "forage",
-      "hide",
-      "rest",
-      "hunt",
-      "move_to",
+    const possibleActions = [
+      ...new Set(legalActions(perception).map((a) => a.type)),
     ];
     const completedActions: Action["type"][] = [];
 

@@ -3267,4 +3267,91 @@ describe("resolveRound", () => {
 
     expect(attacksHit).toBeGreaterThan(0);
   });
+
+  test("t2 has a pending offer from t1, t2 accepts it, and t1 and t3 propose to each other -> expect one alliance t1-t2 and AllianceProposalFailed for t1/t3", () => {
+    const actions: RoundActions = {
+      t1: { type: "propose_alliance", tributeId: "t3" },
+      t2: { type: "accept_alliance", proposerId: "t1" },
+      t3: { type: "propose_alliance", tributeId: "t1" },
+    };
+
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+    giveInitiative(before, 1, 0);
+    giveInitiative(before, 1, 2);
+
+    before.pendingProposals = [
+      {
+        proposalId: "p1",
+        proposerId: "t1",
+        targetId: "t2",
+        round: before.round,
+      },
+    ];
+
+    const { state: after, events } = resolveRound(before, actions);
+
+    expect(after.pendingProposals.length).toBe(0);
+    expect(after.alliances.length).toBe(1);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "AllianceFormed",
+        memberIds: ["t1", "t2"],
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "AllianceProposalFailed",
+        proposerId: "t1",
+        targetId: "t3",
+        reason: "proposerAllied",
+      }),
+    );
+  });
+
+    test("target can not accept alliance proposal when already allied", () => {
+    const actions: RoundActions = {
+      t1: { type: "rest" },
+      t2: { type: "accept_alliance", proposerId: "t1" },
+      t3: { type: "rest" },
+    };
+
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+    giveInitiative(before, 1, 0);
+
+    before.pendingProposals = [
+      {
+        proposalId: "p1",
+        proposerId: "t1",
+        targetId: "t2",
+        round: before.round,
+      },
+    ];
+    before.alliances = [
+      {
+        allianceId: "a1",
+        memberIds: ["t2", "t3"]
+      }
+    ]
+
+    const { state: after, events } = resolveRound(before, actions);
+
+    expect(after.pendingProposals.length).toBe(0);
+    expect(after.alliances.length).toBe(1);
+    expect(events).not.toContainEqual(
+      expect.objectContaining({
+        type: "AllianceFormed",
+        memberIds: ["t1", "t2"],
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "AllianceProposalFailed",
+        proposerId: "t1",
+        targetId: "t2",
+        reason: "targetAllied",
+      }),
+    );
+  });
 });

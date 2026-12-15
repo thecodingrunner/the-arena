@@ -139,7 +139,7 @@ Your zone: ${zoneId} · food ${food} · water ${water} · cover ${cover}
 Tributes here:
 ${listNewlineOrNone(visibleTributes.map((t) => `${t.name} (${t.tributeId})${t.hidLastRound ? ", hid last round" : ""}`))}
 
-${perception.visibleTributes.map((tribute) => tribute.allyId !== null ? `${label(tribute.tributeId, names, perception.self.tributeId)}, allied with ${label(tribute.allyId, names, perception.self.tributeId)}` : null).join("\n")}
+${perception.visibleTributes.map((tribute) => (tribute.allyId !== null ? `${label(tribute.tributeId, names, perception.self.tributeId)}, allied with ${label(tribute.allyId, names, perception.self.tributeId)}` : null)).join("\n")}
 
 You can do this round:
 ${printLegalActions(legalActions(perception))}
@@ -327,6 +327,13 @@ export function factsSection(
       parts.push(
         `killed ${f.killed.map((id) => label(id, names, selfId)).join(", ")}`,
       );
+    if (f.alliedWith)
+      parts.push(
+        `allied with ${f.alliedWith.map((id) => label(id, names, selfId)).join(", ")}`,
+      );
+    if (f.betrayedYou) parts.push(`betrayed you (round ${f.betrayedYou})`);
+    if (f.youBetrayed) parts.push(`you betrayed them (round ${f.youBetrayed})`);
+    if (f.betrayed) parts.push(`betrayed ${f.betrayed.map((id) => label(id, names, selfId)).join(", ")}`)
     parts.push(`last seen ${f.lastSeen.position}, round ${f.lastSeen.round}`);
     if (f.heading) parts.push(`heading ${f.heading}`);
     if (f.weaponsSeen)

@@ -72,7 +72,28 @@ export function buildFacts(
         break;
       }
       case "AllianceBetrayed": {
-        entry(e.betrayerId, e); // TODO: add
+        if (e.betrayerId === observerId) {
+          const victim = entry(e.victimId, e);
+          if (victim) {
+            victim.youBetrayed = e.round;
+          }
+        } else {
+          const betrayer = entry(e.betrayerId, e);
+          const victim = entry(e.victimId, e);
+
+          if (betrayer) {
+            if (e.victimId === observerId) {
+              betrayer.betrayedYou = e.round;
+            } else {
+              betrayer.betrayed = addUnique(betrayer.betrayed, e.victimId);
+            }
+            betrayer.lastSeen = { position: e.location, round: e.round };
+          }
+
+          if (victim) {
+            victim.lastSeen = { position: e.location, round: e.round };
+          }
+        }
         break;
       }
       case "TributeHid":
@@ -93,7 +114,14 @@ export function buildFacts(
         }
         break;
       }
-      case "AllianceFormed": // TODO: add
+      case "AllianceFormed": {
+        const [a, b] = e.memberIds;
+        const first = entry(a, e);
+        if (first) first.alliedWith = addUnique(first.alliedWith, b);
+        const second = entry(b, e);
+        if (second) second.alliedWith = addUnique(second.alliedWith, a);
+        break;
+      }
       case "AllianceProposed":
       case "AllianceProposalFailed":
       case "ZoneWaterChanged":

@@ -45,6 +45,7 @@ import {
 import { checkMatchEnd } from "./matchEnd";
 import type { Ctx, EventInput } from "./ctx";
 import { resolveGifts } from "./gifts";
+import { allyOf } from "./alliances";
 
 export function resolveRound(
   state: GameState,
@@ -236,6 +237,18 @@ export function resolveRound(
       copiedGameState.alliances = copiedGameState.alliances.filter(
         (a) => !a.memberIds.includes(tribute.tributeId),
       );
+    }
+  }
+
+  const allied = new Set<TributeId>();
+  for (const alliance of copiedGameState.alliances) {
+    for (const memberId of alliance.memberIds) {
+      if (allied.has(memberId)) {
+        throw new Error(
+          `tribute ${memberId} is in more than one alliance (round ${copiedGameState.round})`,
+        );
+      }
+      allied.add(memberId);
     }
   }
 
@@ -539,12 +552,16 @@ function resolveAcceptAlliance(
     return;
   }
 
-  if (
-    copiedGameState.alliances.some((a) =>
-      a.memberIds.includes(proposerTributeId),
-    )
-  ) {
+  if (allyOf(copiedGameState, proposerTributeId) !== null) {
     failProposal(ctx, proposal, "proposerAllied", tribute.position);
+    copiedGameState.pendingProposals = copiedGameState.pendingProposals.filter(
+      (p) => p.proposalId !== proposal.proposalId,
+    );
+    return;
+  }
+
+  if (allyOf(copiedGameState, tribute.tributeId) !== null) {
+    failProposal(ctx, proposal, "targetAllied", tribute.position);
     copiedGameState.pendingProposals = copiedGameState.pendingProposals.filter(
       (p) => p.proposalId !== proposal.proposalId,
     );
@@ -672,9 +689,7 @@ function resolveProposeAlliance(
     targetTributeId,
   );
 
-  if (
-    copiedGameState.alliances.some((a) => a.memberIds.includes(targetTributeId))
-  ) {
+  if (allyOf(copiedGameState, targetTributeId) !== null) {
     emitEvent({
       type: "AllianceProposalFailed",
       proposerId: tribute.tributeId,
@@ -683,6 +698,19 @@ function resolveProposeAlliance(
       proposalId: proposalId,
       reason: "targetAllied",
     });
+    return;
+  }
+
+  if (allyOf(copiedGameState, tribute.tributeId) !== null) {
+    emitEvent({
+      type: "AllianceProposalFailed",
+      proposerId: tribute.tributeId,
+      targetId: targetTributeId,
+      location: tribute.position,
+      proposalId: proposalId,
+      reason: "proposerAllied",
+    });
+    return;
   }
 
   if (tribute.position !== targetTribute.position) {

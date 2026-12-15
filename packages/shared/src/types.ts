@@ -42,7 +42,7 @@ export type TributeState = {
   hiding: boolean;
   kills: number;
   diedInRound: number | null;
-  allyId: TributeId | null;
+  // No allyId here: GameState.alliances is the single source of truth (use allyOf in sim).
 };
 
 export type Tribute = TributeConfig & TributeState;
@@ -399,7 +399,10 @@ export type Facts = {
   youLastAttacked?: number;
   diedRound?: number;
   weaponsSeen?: NonNullable<WeaponDefinition["weaponDefinitionId"]>[];
-  // Later: alliance facts ("betrayed you", "allied with")
+  alliedWith?: TributeId[];
+  betrayedYou?: number;
+  youBetrayed?: number;
+  betrayed?: TributeId[];
 };
 
 export type UnseenAttack = Omit<TributeAttacked, "attackerId"> & {

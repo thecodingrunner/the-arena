@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { ev, makeConfig } from "./testFixtures";
 import type {
+  AllianceBetrayed,
+  AllianceFormed,
   GameEvent,
   TributeAttacked,
   TributeChangedZone,
@@ -474,5 +476,140 @@ describe("facts", () => {
 
     expect(facts).toEqual({});
     expect(facts["t1"]).toBeUndefined();
+  });
+  // Alliance facts. Proposed new optional fields on Facts (rename freely, then update these tests):
+  //   alliedWith?: TributeId[]  tributes this one was seen forming an alliance with (can include the observer)
+  //   betrayedYou?: number      round this tribute betrayed the observer
+  //   youBetrayed?: number      round the observer betrayed this tribute
+  //   betrayed?: TributeId[]    other tributes this one was seen betraying (never the observer)
+  // Only successful betrayals count; a failed attempt is an open decision (todo below).
+
+  describe("alliance facts", () => {
+    function formed(memberIds: [string, string], seq = 0, round = 1) {
+      return ev(
+        {
+          type: "AllianceFormed",
+          allianceId: `a-${memberIds.join("-")}`,
+          memberIds,
+          location: "centre",
+        },
+        seq,
+        round,
+      ) as AllianceFormed;
+    }
+
+    function betrayed(
+      betrayerId: string,
+      victimId: string,
+      outcome: AllianceBetrayed["outcome"] = "success",
+      seq = 0,
+      round = 1,
+    ) {
+      return ev(
+        {
+          type: "AllianceBetrayed",
+          betrayerId,
+          victimId,
+          allianceId: "a1",
+          outcome,
+          location: "centre",
+        },
+        seq,
+        round,
+      ) as AllianceBetrayed;
+    }
+
+    test("you form an alliance with t2 -> t2's alliedWith contains you", () => {
+      const facts = buildFacts([formed(["t2", "t1"])], "t1");
+
+      expect(facts["t2"]!.alliedWith).toEqual(["t1"]);
+    });
+
+    test("you form an alliance -> no entry about yourself", () => {
+      const facts = buildFacts([formed(["t1", "t2"])], "t1");
+
+      expect(facts["t1"]).toBeUndefined();
+    });
+
+    test("you see t2 and t4 form an alliance -> each one's alliedWith contains the other", () => {
+      const facts = buildFacts([formed(["t2", "t4"])], "t1");
+
+      expect(facts["t2"]!.alliedWith).toEqual(["t4"]);
+      expect(facts["t4"]!.alliedWith).toEqual(["t2"]);
+    });
+
+    test("an alliance formed in round 6 updates both members' lastSeen", () => {
+      const facts = buildFacts([formed(["t2", "t4"], 30, 6)], "t1");
+
+      expect(facts["t2"]!.lastSeen).toEqual({ position: "centre", round: 6 });
+      expect(facts["t4"]!.lastSeen).toEqual({ position: "centre", round: 6 });
+    });
+
+    test("t2 allies with t4, later with t3 -> alliedWith keeps both, in order, no duplicates", () => {
+      const facts = buildFacts(
+        [
+          formed(["t2", "t4"], 0, 1),
+          formed(["t2", "t4"], 5, 2),
+          formed(["t2", "t3"], 10, 4),
+        ],
+        "t1",
+      );
+
+      expect(facts["t2"]!.alliedWith).toEqual(["t4", "t3"]);
+    });
+
+    test("t2 betrays you in round 7 -> betrayedYou: 7", () => {
+      const facts = buildFacts([betrayed("t2", "t1", "success", 40, 7)], "t1");
+
+      expect(facts["t2"]!.betrayedYou).toEqual(7);
+    });
+
+    test("t2 betrays you -> you are not in t2's betrayed list", () => {
+      const facts = buildFacts([betrayed("t2", "t1")], "t1");
+
+      expect(facts["t2"]!.betrayed).toBeUndefined();
+    });
+
+    test("you betray t2 in round 5 -> t2's youBetrayed: 5", () => {
+      const facts = buildFacts([betrayed("t1", "t2", "success", 25, 5)], "t1");
+
+      expect(facts["t2"]!.youBetrayed).toEqual(5);
+    });
+
+    test("you see t2 betray t4 -> t2's betrayed list contains t4", () => {
+      const facts = buildFacts([betrayed("t2", "t4")], "t1");
+
+      expect(facts["t2"]!.betrayed).toEqual(["t4"]);
+    });
+
+    test("you see t2 betray t4 -> t4 gets an entry (lastSeen) but no betrayal fact of its own", () => {
+      const facts = buildFacts([betrayed("t2", "t4")], "t1");
+
+      expect(facts["t4"]).toBeDefined();
+      expect(facts["t4"]!.betrayed).toBeUndefined();
+      expect(facts["t4"]!.betrayedYou).toBeUndefined();
+    });
+
+    test("no zero values: a tribute only seen resting has no alliance keys", () => {
+      const facts = buildFacts(
+        [
+          ev({
+            type: "TributeRested",
+            tributeId: "t2",
+            location: "centre",
+          }) as TributeRested,
+        ],
+        "t1",
+      );
+
+      expect(facts["t2"]).not.toHaveProperty("alliedWith");
+      expect(facts["t2"]).not.toHaveProperty("betrayedYou");
+      expect(facts["t2"]).not.toHaveProperty("youBetrayed");
+      expect(facts["t2"]).not.toHaveProperty("betrayed");
+    });
+
+    test.todo(
+      "a failed betrayal (targetGone / pinnedDown) you witnessed -> recorded as an attempt? (open decision)",
+    );
   });
 });
