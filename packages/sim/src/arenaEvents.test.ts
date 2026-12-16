@@ -137,6 +137,7 @@ describe("hazards", () => {
     );
     expect(hits.map((e) => e.tributeId)).toEqual(["t1"]);
     expect(hits[0]!.delta).toBe(-ROCKFALL_DAMAGE);
+    expect(hits[0]!.cause).toEqual({ kind: "hazard", hazardId: rockfall!.hazardId });
   });
 
   test("rockfall doesn't fire off its schedule (round 4), and fires again on round 9", () => {

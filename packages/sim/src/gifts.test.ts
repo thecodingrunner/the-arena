@@ -8,7 +8,7 @@ import {
   markDead,
 } from "./testFixtures";
 import { resolveRound } from "./resolveRound";
-import type { RoundActions, SponsorGift } from "@arena/shared";
+import { HUNGER_HEALTH_COST, type RoundActions, type SponsorGift } from "@arena/shared";
 
 describe("gifts", () => {
   // Events
@@ -107,6 +107,7 @@ describe("gifts", () => {
         tributeId: "t1",
         delta: 40,
         hp: 90,
+        cause: { kind: "gift", itemDefinitionId: "medkit" },
       }),
     );
   });
@@ -469,8 +470,8 @@ describe("gifts", () => {
       }),
     );
     expect(after.tributes[0]!.alive).toBe(true);
-    // 1 + 40 (medkit) - 10 (hunger tick) = 31
-    expect(after.tributes[0]!.hp).toBe(31);
+    // 1 + 40 (medkit) - HUNGER_HEALTH_COST (starving)
+    expect(after.tributes[0]!.hp).toBe(1 + 40 - HUNGER_HEALTH_COST);
   });
 
   test("If arrows are sent to a tribute with two bows, the ammunition will be added to the bow with the most ammunition", () => {

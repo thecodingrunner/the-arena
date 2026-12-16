@@ -107,6 +107,7 @@ export function resolveGifts(ctx: Ctx, gifts: SponsorGift[]): void {
             tributeId: gift.to,
             delta: healthDelta,
             hp: tribute.hp,
+            cause: { kind: "gift", itemDefinitionId: gift.itemDefinitionId },
             location: tribute.position,
           });
           break;

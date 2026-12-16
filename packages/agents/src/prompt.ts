@@ -61,7 +61,7 @@ ${sponsorItemDefinitions.map((g) => `- ${g.name}: ${g.effects.map((e) => `${e.ki
 
 The impact of each action:
 Resting gives +${HEALTH_PER_REST}hp.
-Foraging lowers hunger, food (-${HUNGER_VALUE.food} hunger) lowers more than water (-${HUNGER_VALUE.water} hunger), and foraging can fail.
+Foraging lowers hunger, food (-${HUNGER_VALUE.food} hunger) lowers more than water (-${HUNGER_VALUE.water} hunger), and foraging can fail. Food and water never regrow, and a zone with no food and no water left can't be foraged: foraging there always fails.
 Hiding makes you harder to spot, for this round only. It protects you from tributes who act after you.
 Only tributes that were in the same zone at the start of the round can attack you, so if no tributes are listed under 'Tributes here', no one can attack you this round.
 Moving to another zone increases your hunger (+${HUNGER_PER_MOVE_COST} per move cost, reduced by your endurance stat) on top of the usual rise each round.

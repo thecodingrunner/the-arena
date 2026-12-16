@@ -173,6 +173,7 @@ describe("remember", () => {
           tributeId: "t2",
           location: "centre",
           hp: 50,
+          cause: { kind: "rest" },
           delta: 5,
         },
         25,

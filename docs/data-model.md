@@ -238,6 +238,7 @@ type TributeHealthChanged = EventBase & {
     tributeId: TributeId;
     delta: number;
     hp: number;
+    cause: HealthCause; // attack | hunger | hazard | rest | gift (wider than DeathCause: healing has causes too)
 }
 type TributeAttacked = EventBase & {
     type: "TributeAttacked";

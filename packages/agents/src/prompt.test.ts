@@ -175,6 +175,16 @@ describe("prompt", () => {
     expect(prompt).toContain(`Resting gives +${HEALTH_PER_REST}hp`);
   });
 
+  test("rules say food never regrows and an empty zone can't be foraged", () => {
+    const prompt = buildSystemPrompt({
+      name: "tributeOne",
+      personality: "Cautious and observant.",
+      stats: { strength: 5, agility: 5, charisma: 5, endurance: 5, intelligence: 5, stealth: 5 },
+    });
+    expect(prompt).toContain("Food and water never regrow");
+    expect(prompt).toContain("a zone with no food and no water left can't be foraged");
+  });
+
   // User Prompt
 
   // describeEvent
@@ -206,6 +216,7 @@ describe("prompt", () => {
       tributeId: "t1",
       delta: -10,
       hp: 60,
+      cause: { kind: "hunger" },
       location: "centre",
     }) as TributeHealthChanged,
     ev({

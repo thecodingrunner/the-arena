@@ -22,7 +22,7 @@ Design agreed 2026-12-16. The tests (`agents/src/narrator.test.ts`, the `onRound
 | Personality prompts | **No** | Brief §3 rule 10 (narration reaches the client; an LLM would paraphrase the prompt), and player-written text is an injection route |
 | Stats | No | Not needed |
 
-Noise dropped before the call: `TributeHungerChanged` (the per-round tick), `ZoneFoodChanged`, `ZoneWaterChanged`, `TributeAmmunitionChanged`. Starvation still shows through `TributeHealthChanged` and `TributeDied`.
+Noise dropped before the call: `TributeHungerChanged` (the per-round tick), `ZoneFoodChanged`, `ZoneWaterChanged`, `TributeAmmunitionChanged`. Starvation still shows through `TributeHealthChanged` (whose `cause` is `{ kind: "hunger" }`) and `TributeDied`. Every hp change carries a `cause` (attack, hunger, hazard, rest, gift), and the system prompt tells the narrator to use it rather than invent one. Before `cause` existed, the narrator blamed starvation on "an unseen hand" (2026-12-16 playtest).
 
 ## Output
 

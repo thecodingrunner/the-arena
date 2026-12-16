@@ -12,6 +12,8 @@ import {
 import { createMatch } from "./createMatch";
 import { damage, hitChance, proposalIdFor, resolveRound } from "./resolveRound";
 import {
+  HEALTH_PER_REST,
+  HUNGER_HEALTH_COST,
   MAX_HUNGER,
   weaponDefinitions,
   type GameState,
@@ -556,6 +558,7 @@ describe("resolveRound", () => {
           tributeId: "t1",
           delta: expectedDelta,
           hp: expectedHp,
+          cause: { kind: "rest" },
         }),
       );
       expect(events).toContainEqual(
@@ -730,7 +733,7 @@ describe("resolveRound", () => {
     }
   });
 
-  test("capped at 100: when hunger hits 100, hp −10", () => {
+  test("capped at 100: when hunger hits 100, hp drops by HUNGER_HEALTH_COST, caused by hunger", () => {
     const restActions: RoundActions = {
       t1: { type: "rest" },
       t2: { type: "rest" },
@@ -745,9 +748,26 @@ describe("resolveRound", () => {
       expect.objectContaining({
         type: "TributeHealthChanged",
         tributeId: "t1",
-        delta: -10,
+        delta: -HUNGER_HEALTH_COST,
+        cause: { kind: "hunger" },
       }),
     );
+  });
+
+  test("resting doesn't cancel starvation: a starving tribute who rests still loses hp", () => {
+    const actions: RoundActions = {
+      t1: { type: "rest" },
+      t2: { type: "rest" },
+      t3: { type: "rest" },
+    };
+
+    const before = stateWithHunger(1, MAX_HUNGER);
+    before.tributes[0]!.hp = 50;
+
+    const { state: after } = resolveRound(before, actions);
+
+    expect(after.tributes[0]!.hp).toBe(50 + HEALTH_PER_REST - HUNGER_HEALTH_COST);
+    expect(after.tributes[0]!.hp).toBeLessThan(50);
   });
 
   test("a starving tribute who doesn't eat or rest dies", () => {
@@ -1598,6 +1618,7 @@ describe("resolveRound", () => {
             tributeId: "t2",
             delta: -32,
             hp: 18,
+            cause: { kind: "attack", attackerId: "t1" },
           }),
         );
       }

@@ -209,6 +209,7 @@ export function resolveRound(
         tributeId: tribute.tributeId,
         delta: delta,
         hp: newHealth,
+        cause: { kind: "hunger" },
         location: tribute.position,
       });
       if (tribute.hp <= 0) {
@@ -418,6 +419,7 @@ function resolveRest(ctx: Ctx, tribute: Tribute) {
     tributeId: tribute.tributeId,
     delta: delta,
     hp: newHealth,
+    cause: { kind: "rest" },
     location: tribute.position,
   });
 }
@@ -957,6 +959,7 @@ function resolveAttack(
       tributeId: target.tributeId,
       delta: delta,
       hp: newHealth,
+      cause: { kind: "attack", attackerId: attacker.tributeId },
       location: target.position,
     });
 
@@ -1063,6 +1066,7 @@ function applyHazardDamage(
     tributeId: tribute.tributeId,
     delta: -damage,
     hp: tribute.hp,
+    cause: { kind: "hazard", hazardId: hazard.hazardId },
     location: tribute.position,
   });
 

@@ -207,11 +207,20 @@ export type TributeHungerChanged = EventBase & {
   hunger: number;
 };
 
+// Why hp changed. Wider than DeathCause because healing (rest, sponsor items) has causes too.
+export type HealthCause =
+  | { kind: "attack"; attackerId: TributeId }
+  | { kind: "hunger" }
+  | { kind: "hazard"; hazardId: string }
+  | { kind: "rest" }
+  | { kind: "gift"; itemDefinitionId: string };
+
 export type TributeHealthChanged = EventBase & {
   type: "TributeHealthChanged";
   tributeId: TributeId;
   delta: number; // positive = healed
   hp: number;
+  cause: HealthCause;
 };
 
 export type TributeForaged = EventBase & {

@@ -43,6 +43,7 @@ const EVENTS: GameEvent[] = [
     tributeId: "t3",
     delta: -31,
     hp: 0,
+    cause: { kind: "attack", attackerId: "t1" },
     location: "gz",
   },
   {
@@ -262,6 +263,18 @@ describe("buildNarratorSystemPrompt", () => {
     expect(system).toContain(
       "Never predict or guess what a tribute will do next",
     );
+  });
+
+  test("tells the narrator to use the cause on hp changes, not invent one", () => {
+    expect(system).toContain("Every TributeHealthChanged event has a cause");
+    expect(system).toContain("hunger (the tribute is starving)");
+    expect(system).toContain("never invent another one");
+  });
+
+  test("the event list shows the cause of an hp change", () => {
+    const message = buildNarratorUserMessage(makeInput());
+    expect(message).toContain('#12 TributeHealthChanged');
+    expect(message).toContain('"cause":{"kind":"attack","attackerId":"t1"}');
   });
 
   test("states the line limits from the constants", () => {

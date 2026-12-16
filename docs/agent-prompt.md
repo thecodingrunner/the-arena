@@ -289,7 +289,7 @@ When you choose to hide, you reduce your chances of being spotted by other tribu
 You can only move to adjacent zones, and some paths are one-way
 Sponsors may send items such as medkits (+ hp), rations (- hunger), water (- hunger), bow arrows, throwing knives
 Resting gives + 10hp, which exactly cancels the starvation damage.
-Foraging lowers hunger, food lowers more than water, and foraging can fail.
+Foraging lowers hunger, food lowers more than water, and foraging can fail. Food and water never regrow, and a zone with no food and no water left can't be foraged: foraging there always fails.
 Hiding only lasts for the round you hide in. It protects you from tributes who act after you in that round, not the next round.
 Ranged weapons (bow and throwing knives) have limited ammunition.
 
