@@ -23,9 +23,9 @@ const publicEvents: GameEvent["type"][] = [
   "TributeChangedZone",
   "ZoneWaterChanged",
   "ZoneFoodChanged",
-  "ZoneFlooded",
   "ZoneClosed",
-  "AllianceFormed"
+  "AllianceFormed",
+  "HazardStruck",
 ];
 
 export function witnessed(
@@ -56,7 +56,9 @@ export function witnessed(
     const publicEvent = publicEvents.includes(e.type);
     const isOwnEvent = isOwn(e, tributeId);
 
-    const included = isOwnEvent || (canSeeEvent && publicEvent);
+    const mapWideEvent = alive && e.type === "HazardStruck" && e.scope === "map";
+
+    const included = isOwnEvent || (canSeeEvent && publicEvent) || mapWideEvent;
 
     if (!included) continue;
 
@@ -105,8 +107,8 @@ function isOwn(e: GameEvent, tributeId: TributeId): boolean {
     case "ZoneWaterChanged":
     case "ZoneFoodChanged":
     case "MatchEnded":
-    case "ZoneFlooded":
     case "ZoneClosed":
+    case "HazardStruck":
       return false;
     default: {
       const unhandled: never = e; // compile error if a case is missing

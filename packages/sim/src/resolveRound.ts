@@ -12,8 +12,11 @@ import {
   weaponDefinitions,
   type Action,
   type AllianceProposalFailed,
+  type ArenaDefinition,
+  type Edge,
   type GameEvent,
   type GameState,
+  type HazardDefinition,
   type PendingProposal,
   type Rng,
   type SponsorGift,
@@ -28,6 +31,7 @@ import { createRng } from "./rng";
 import {
   AGILITY_DODGE_BONUS,
   BASE_HIT_RATE,
+  CLOSURE_THRESHOLD,
   ENDURANCE_TOUGHNESS_BONUS,
   FORAGE_BASE_CHANCE,
   FORAGE_MAX_CHANCE,
@@ -46,6 +50,7 @@ import { checkMatchEnd } from "./matchEnd";
 import type { Ctx, EventInput } from "./ctx";
 import { resolveGifts } from "./gifts";
 import { allyOf } from "./alliances";
+import { hazardDamage, hazardIsDue } from "./hazards";
 
 export function resolveRound(
   state: GameState,
@@ -75,6 +80,7 @@ export function resolveRound(
     tributes,
     zones,
     round: state.round + 1,
+    closedZoneIds: [...state.closedZoneIds],
   };
 
   const arena = arenaDefinitions.find(
@@ -163,6 +169,16 @@ export function resolveRound(
       }
     }
   }
+
+  // Hazards step
+  for (const hazard of arena.hazards) {
+    if (hazardIsDue(hazard.schedule, copiedGameState.round)) {
+      resolveHazard(ctx, hazard);
+    }
+  }
+
+  // Closures
+  resolveClosures(ctx, arena);
 
   for (const tribute of tributes) {
     if (tribute.alive === false) continue;
@@ -393,7 +409,7 @@ function resolveRest(ctx: Ctx, tribute: Tribute) {
 }
 
 function resolveMoveTo(ctx: Ctx, tribute: Tribute, targetZoneId: string) {
-  const { edges, zones, emitEvent } = ctx;
+  const { edges, zones, copiedGameState } = ctx;
 
   const previousZone = zones.find((z) => z.zoneId === tribute.position)!;
   const currentZone = zones.find((z) => z.zoneId === targetZoneId);
@@ -402,6 +418,12 @@ function resolveMoveTo(ctx: Ctx, tribute: Tribute, targetZoneId: string) {
     throw new Error(
       `${targetZoneId} does not exist, so tribute ${tribute.tributeId} cannot move there`,
     );
+
+  if (copiedGameState.closedZoneIds.includes(currentZone.zoneId)) {
+    throw new Error(
+      `destination ${currentZone.zoneId} is closed, so tribute cannot be moved there`,
+    );
+  }
 
   const edge = edges?.find(
     (e) => e.from === previousZone.zoneId && e.to === currentZone.zoneId,
@@ -412,30 +434,7 @@ function resolveMoveTo(ctx: Ctx, tribute: Tribute, targetZoneId: string) {
       `${tribute.tributeId} can not move from ${previousZone.zoneId} to ${currentZone.zoneId} because there is no edge`,
     );
 
-  const moveCost = edge.cost;
-
-  const newHunger = Math.min(
-    MAX_HUNGER,
-    tribute.hunger + moveCost * HUNGER_PER_MOVE_COST,
-  );
-  const delta = newHunger - tribute.hunger;
-  tribute.hunger = newHunger;
-
-  tribute.position = currentZone.zoneId;
-  emitEvent({
-    type: "TributeChangedZone",
-    tributeId: tribute.tributeId,
-    previousZoneId: previousZone.zoneId,
-    currentZoneId: currentZone.zoneId,
-    location: previousZone.zoneId,
-  });
-  emitEvent({
-    type: "TributeHungerChanged",
-    tributeId: tribute.tributeId,
-    delta: delta,
-    hunger: newHunger,
-    location: previousZone.zoneId,
-  });
+  applyMove(ctx, tribute, edge);
 }
 
 function resolveHunt(ctx: Ctx, tribute: Tribute, targetTributeId: string) {
@@ -1009,3 +1008,142 @@ const failProposal = (
     (p) => p.proposalId !== proposal.proposalId,
   );
 };
+
+// One hazard firing. The two scopes differ only in WHO is hit and WHERE the
+// HazardStruck event is located; the damage and death logic is shared.
+function resolveHazard(ctx: Ctx, hazard: HazardDefinition) {
+  const { copiedGameState, emitEvent } = ctx;
+
+  const zoneId = hazard.scope === "zone" ? hazard.zoneId : null;
+  if (zoneId !== null && copiedGameState.closedZoneIds.includes(zoneId)) return;
+
+  emitEvent({
+    type: "HazardStruck",
+    hazardId: hazard.hazardId,
+    scope: hazard.scope,
+    zoneId,
+    damage: hazard.damage,
+    location: zoneId ?? "arena",
+  });
+
+  const targets = copiedGameState.tributes.filter(
+    (t) => t.alive && (zoneId === null || t.position === zoneId),
+  );
+  for (const tribute of targets) {
+    applyHazardDamage(ctx, tribute, hazard);
+  }
+}
+
+function applyHazardDamage(
+  ctx: Ctx,
+  tribute: Tribute,
+  hazard: HazardDefinition,
+) {
+  const { copiedGameState, emitEvent } = ctx;
+
+  const resistStat = hazard.resistedBy ? tribute.stats[hazard.resistedBy] : 0;
+  const damage = hazardDamage(hazard.damage, resistStat);
+  tribute.hp = Math.max(0, tribute.hp - damage);
+  emitEvent({
+    type: "TributeHealthChanged",
+    tributeId: tribute.tributeId,
+    delta: -damage,
+    hp: tribute.hp,
+    location: tribute.position,
+  });
+
+  if (tribute.hp <= 0) {
+    tribute.alive = false;
+    tribute.diedInRound = copiedGameState.round;
+    emitEvent({
+      type: "TributeDied",
+      cause: { kind: "hazard", hazardId: hazard.hazardId },
+      victimId: tribute.tributeId,
+      location: tribute.position,
+    });
+  }
+}
+
+function resolveClosures(ctx: Ctx, arena: ArenaDefinition) {
+  const { copiedGameState, emitEvent, edges } = ctx;
+
+  if (
+    copiedGameState.tributes.filter((t) => t.alive).length /
+      (copiedGameState.zones.length - copiedGameState.closedZoneIds.length) <
+    CLOSURE_THRESHOLD
+  ) {
+    const next = arena.closureOrder.find(
+      (z) => !copiedGameState.closedZoneIds.includes(z),
+    );
+    if (next === undefined || next === arena.closureOrder.at(-1)) return;
+    copiedGameState.closedZoneIds.push(next);
+
+    emitEvent({
+      type: "ZoneClosed",
+      zoneId: next,
+      location: next,
+    });
+
+    const neighbours = arena.edges
+      .filter((e) => e.from === next)
+      .map((e) => e.to);
+    const openNeighbours = neighbours.filter(
+      (n) => !copiedGameState.closedZoneIds.includes(n),
+    );
+    if (openNeighbours.length === 0) {
+      throw new Error(`no open exit from ${next}`);
+    }
+    const destination = openNeighbours.reduce((best, zoneId) =>
+      arena.closureOrder.indexOf(zoneId) > arena.closureOrder.indexOf(best)
+        ? zoneId
+        : best,
+    );
+    const edge = edges.find((e) => e.from === next && e.to === destination);
+    if (!edge) {
+      throw new Error(
+        `no edge from ${next} to ${destination} (closure resolution)`,
+      );
+    }
+    for (const tribute of copiedGameState.tributes) {
+      if (tribute.alive === false) continue;
+      if (tribute.position === next) {
+        applyMove(ctx, tribute, edge, true);
+      }
+    }
+  }
+}
+
+function applyMove(
+  ctx: Ctx,
+  tribute: Tribute,
+  edge: Edge,
+  forced: boolean = false,
+) {
+  const { emitEvent } = ctx;
+
+  const moveCost = edge.cost;
+
+  const newHunger = Math.min(
+    MAX_HUNGER,
+    tribute.hunger + moveCost * HUNGER_PER_MOVE_COST,
+  );
+  const delta = newHunger - tribute.hunger;
+  tribute.hunger = newHunger;
+
+  tribute.position = edge.to;
+  emitEvent({
+    type: "TributeChangedZone",
+    tributeId: tribute.tributeId,
+    previousZoneId: edge.from,
+    currentZoneId: edge.to,
+    location: edge.from,
+    ...(forced && { forced: true }),
+  });
+  emitEvent({
+    type: "TributeHungerChanged",
+    tributeId: tribute.tributeId,
+    delta: delta,
+    hunger: newHunger,
+    location: edge.from,
+  });
+}

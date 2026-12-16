@@ -11,7 +11,6 @@ import {
   weaponSection,
 } from "./prompt";
 import {
-  CHARISMA_BETRAYAL_FORESIGHT,
   HEALTH_PER_REST,
   SURPRISE_HIT_BONUS,
   weaponDefinitions,
@@ -30,6 +29,7 @@ import {
   type TributeAttacked,
   type TributeChangedZone,
   type TributeDied,
+  type HazardStruck,
   type TributeForaged,
   type TributeGainedItem,
   type TributeHealthChanged,
@@ -40,7 +40,6 @@ import {
   type UnseenAttack,
   type WitnessedEvent,
   type ZoneClosed,
-  type ZoneFlooded,
   type ZoneFoodChanged,
   type ZoneWaterChanged,
 } from "@arena/shared";
@@ -455,14 +454,6 @@ describe("prompt", () => {
     },
     {
       event: ev({
-        type: "ZoneFlooded",
-        zoneId: "centre",
-        location: "centre",
-      }) as ZoneFlooded,
-      expected: "the centre flooded.",
-    },
-    {
-      event: ev({
         type: "ZoneClosed",
         zoneId: "centre",
         location: "centre",
@@ -649,6 +640,61 @@ describe("prompt", () => {
         location: "centre",
       }) as AllianceProposed,
       expected: "you proposed an alliance to Mara (t2).",
+    },
+    // Arena events (step 11). Hazard names come from the arena data (placeholder-events),
+    // and "had to leave" works for "you" and for others.
+    {
+      event: ev({
+        type: "HazardStruck",
+        hazardId: "placeholder-heat",
+        scope: "map",
+        zoneId: null,
+        damage: 6,
+        location: "arena",
+      }) as HazardStruck,
+      expected: "midday heat struck everywhere.",
+    },
+    {
+      event: ev({
+        type: "HazardStruck",
+        hazardId: "placeholder-rockfall",
+        scope: "zone",
+        zoneId: "ridge",
+        damage: 20,
+        location: "ridge",
+      }) as HazardStruck,
+      expected: "rockfall struck the ridge.",
+    },
+    {
+      event: ev({
+        type: "TributeChangedZone",
+        tributeId: "t1",
+        previousZoneId: "ridge",
+        currentZoneId: "forest",
+        forced: true,
+        location: "ridge",
+      }) as TributeChangedZone,
+      expected: "you had to leave the ridge for the forest as it closed.",
+    },
+    {
+      event: ev({
+        type: "TributeChangedZone",
+        tributeId: "t2",
+        previousZoneId: "ridge",
+        currentZoneId: "forest",
+        forced: true,
+        location: "ridge",
+      }) as TributeChangedZone,
+      expected: "Mara (t2) had to leave the ridge for the forest as it closed.",
+    },
+    {
+      event: ev({
+        type: "TributeDied",
+        victimId: "t2",
+        location: "ridge",
+        cause: { kind: "hazard", hazardId: "placeholder-rockfall" },
+      }) as TributeDied,
+      expected: "Mara (t2) died of rockfall.",
     },
   ])("$event.type → $expected", ({ event, expected }) => {
     expect(describeEvent(event, "t1", names)).toBe(expected);

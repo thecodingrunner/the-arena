@@ -82,12 +82,34 @@ export type Edge = {
   cost: number;
 };
 
+// Day and night alternate by round (see phaseOf in shared). No state: derived from the round.
+export type Phase = "day" | "night";
+
+// When a hazard fires. Either every round of one phase, or every `every` rounds starting at round `from`.
+export type HazardSchedule =
+  | { phase: Phase }
+  | { every: number; from: number };
+
+// A hazard in an arena's rules data. Map-wide hazards hit every living tribute (no zoneId);
+// zone hazards hit only tributes in their zone, and never fire once that zone has closed.
+export type HazardDefinition = {
+  hazardId: string;
+  name: string; // shown in the prompt and event lines, e.g. "midday heat"
+  damage: number; // before resistance
+  resistedBy: keyof Stats | null; // this stat softens the damage (see hazardDamage in sim)
+  schedule: HazardSchedule;
+} & ({ scope: "map" } | { scope: "zone"; zoneId: ZoneId });
+
 export type ArenaDefinition = {
   arenaId: ArenaId;
   name: string;
   zones: Zone[];
   edges: Edge[];
   startingZoneIds: ZoneId[];
+  // Zones close in this order; the last one is the final zone and never closes.
+  // Empty means this arena has no closures (the original placeholder arena).
+  closureOrder: ZoneId[];
+  hazards: HazardDefinition[];
 };
 
 export type Alliance = {
@@ -121,6 +143,7 @@ export type GameState = {
   zones: Zone[]; // per-match copy, since food and water change during play
   result: MatchResults | null;
   pendingProposals: PendingProposal[];
+  closedZoneIds: ZoneId[]; // sealed for the rest of the match, in the order they closed
 };
 
 // Intent: what a tribute tries to do. The engine decides what actually happens.
@@ -169,7 +192,7 @@ type EventBase = {
 export type DeathCause =
   | { kind: "attack"; killerId: TributeId }
   | { kind: "hunger" }
-  | { kind: "hazard"; hazard: string }; // narrow to a Hazard union in step 10
+  | { kind: "hazard"; hazardId: string };
 
 export type TributeDied = EventBase & {
   type: "TributeDied";
@@ -212,6 +235,18 @@ export type TributeChangedZone = EventBase & {
   tributeId: TributeId;
   previousZoneId: ZoneId;
   currentZoneId: ZoneId;
+  forced?: true; // pushed out of a closing zone, not the tribute's own action
+};
+
+// One event per hazard firing, followed by a TributeHealthChanged for each tribute hit
+// (and TributeDied with cause { kind: "hazard", hazardId } if it kills).
+// location is the zone for a zone hazard, "arena" for a map-wide one.
+export type HazardStruck = EventBase & {
+  type: "HazardStruck";
+  hazardId: string;
+  scope: "map" | "zone";
+  zoneId: ZoneId | null;
+  damage: number; // the hazard's base damage, before each tribute's resistance
 };
 
 export type TributeAttacked = EventBase & {
@@ -300,11 +335,6 @@ export type ZoneWaterChanged = EventBase & {
   water: number;
 };
 
-export type ZoneFlooded = EventBase & {
-  type: "ZoneFlooded";
-  zoneId: ZoneId;
-};
-
 export type ZoneClosed = EventBase & {
   type: "ZoneClosed";
   zoneId: ZoneId;
@@ -334,8 +364,8 @@ export type GameEvent =
   | SponsorGiftUndelivered
   | ZoneFoodChanged
   | ZoneWaterChanged
-  | ZoneFlooded
   | ZoneClosed
+  | HazardStruck
   | MatchEnded;
 
 export type MatchResults = {

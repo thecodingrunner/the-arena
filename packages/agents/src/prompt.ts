@@ -1,4 +1,5 @@
 import {
+  hazardName,
   MAX_HP,
   MAX_HUNGER,
   RECENT_ROUNDS,
@@ -116,7 +117,6 @@ export function buildUserMessage(
     self: { tributeId, hp, hunger, inventory },
     zone: { zoneId, food, water, cover },
     visibleTributes,
-    adjacentZoneIds,
   } = perception;
 
   const { recent, facts } = memory;
@@ -161,6 +161,7 @@ export function describeEvent(
   selfId: TributeId,
   names: Record<TributeId, string>,
 ): string | null {
+
   function deathCause(event: TributeDied): string {
     switch (event.cause.kind) {
       case "attack":
@@ -168,7 +169,7 @@ export function describeEvent(
       case "hunger":
         return "of hunger";
       case "hazard":
-        return `by a ${event.cause.hazard}`;
+        return `of ${hazardName(event.cause.hazardId)}`;
       default: {
         const unhandled: never = event.cause; // compile error if a case is missing
         return unhandled;
@@ -239,7 +240,7 @@ export function describeEvent(
     case "TributeForaged":
       return `${label(event.tributeId, names, selfId)} ${event.success ? "successfully foraged" : "failed to forage"}.`;
     case "TributeChangedZone":
-      return `${label(event.tributeId, names, selfId)} moved to the ${event.currentZoneId}.`;
+      return `${label(event.tributeId, names, selfId)} ${event.forced ? `had to leave the ${event.previousZoneId} for the` : "moved to the"} ${event.currentZoneId}${event.forced ? " as it closed" : ""}.`;
     case "TributeDied":
       return `${label(event.victimId, names, selfId)} died ${deathCause(event)}.`;
     case "TributeAttacked":
@@ -248,10 +249,10 @@ export function describeEvent(
       return `a sponsor sent you a ${sponsorItemName(event.itemDefinitionId)}.`;
     case "TributeGainedItem":
       return `you gained a ${weaponName(event.item.definitionId)}.`;
-    case "ZoneFlooded":
-      return `the ${event.zoneId} flooded.`;
     case "ZoneClosed":
       return `the ${event.zoneId} closed.`;
+    case "HazardStruck":
+      return `${hazardName(event.hazardId)} struck ${event.scope === "zone" ? `the ${event.zoneId}` : "everywhere"}.`;
     case "AllianceBetrayed":
       return `${label(event.betrayerId, names, selfId)} ${event.outcome === "success" ? "betrayed" : "attempted to betray"} ${label(event.victimId, names, selfId)}${betrayOutcome(event)}.`;
     case "AllianceFormed":

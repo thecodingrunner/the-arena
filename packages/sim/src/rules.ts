@@ -14,3 +14,8 @@ export const MIN_HIT_CHANCE = 0.1;
 export const MAX_HIT_CHANCE = 0.8;
 export const MIN_DAMAGE = 1;
 export const MAX_ROUNDS = 100;
+
+// Arena events (step 11)
+export const CLOSURE_THRESHOLD = 2; // close the next zone when alive / openZones drops below this
+export const HAZARD_RESISTANCE_PER_POINT = 0.3; // damage removed per point of the resisting stat
+export const MIN_HAZARD_DAMAGE = 1; // resistance softens a hazard, never cancels it

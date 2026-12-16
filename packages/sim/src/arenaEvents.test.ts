@@ -1,0 +1,502 @@
+import { describe, expect, test } from "vitest";
+import {
+  filterEvents,
+  findEvent,
+  makeConfig,
+  makeTributes,
+  markDead,
+  placeAll,
+} from "./testFixtures";
+import { createMatch } from "./createMatch";
+import { resolveRound } from "./resolveRound";
+import type { GameState, RoundActions } from "@arena/shared";
+import { HAZARD_RESISTANCE_PER_POINT, MIN_HAZARD_DAMAGE } from "./rules";
+
+// Step 11: hazards and zone closures, at the end of each round.
+// Order: actions -> hazards -> closures (with forced moves) -> hunger tick.
+//
+// All tests use the "placeholder-events" test arena (shared/src/arenas.ts):
+//   closureOrder: ridge -> river -> forest -> centre (final, never closes)
+//   placeholder-heat:     map-wide, 6 damage, resisted by endurance, every day round (odd rounds)
+//   placeholder-rockfall: zone "ridge", 20 damage, resisted by agility, rounds 3, 6, 9, ...
+//
+// createMatch starts at round 0, so resolveRound plays round state.round + 1.
+// Setting state.round = N - 1 makes the next resolveRound play round N.
+
+const ARENA = "placeholder-events";
+
+function eventsMatch(tributeCount = 3, seed = 42): GameState {
+  return createMatch(
+    makeConfig({ arenaId: ARENA, seed, tributes: makeTributes(tributeCount) }),
+  );
+}
+
+function allRest(state: GameState): RoundActions {
+  const actions: RoundActions = {};
+  for (const t of state.tributes) {
+    if (t.alive) actions[t.tributeId] = { type: "rest" };
+  }
+  return actions;
+}
+
+// The damage the formula in sim/src/hazards.ts should give, computed independently here.
+function expectedDamage(base: number, stat: number): number {
+  return Math.max(
+    MIN_HAZARD_DAMAGE,
+    Math.round(base - stat * HAZARD_RESISTANCE_PER_POINT),
+  );
+}
+
+// Every tribute in makeTributes has 5 in every stat.
+const HEAT_DAMAGE = expectedDamage(6, 5);
+const ROCKFALL_DAMAGE = expectedDamage(20, 5);
+
+describe("hazards", () => {
+  test("map-wide heat fires on a day round (round 1): one HazardStruck, scope map, no zone, location 'arena'", () => {
+    const before = eventsMatch(8); // 8 tributes in 4 zones: no closure noise
+    const { events } = resolveRound(before, allRest(before));
+
+    const heat = filterEvents(
+      events,
+      "HazardStruck",
+      (e) => e.hazardId === "placeholder-heat",
+    );
+    expect(heat).toHaveLength(1);
+    expect(heat[0]).toMatchObject({
+      scope: "map",
+      zoneId: null,
+      location: "arena",
+      damage: 6,
+    });
+  });
+
+  test("map-wide heat hits every living tribute, wherever they are, for the resisted damage", () => {
+    const before = eventsMatch(8);
+    before.tributes[0]!.position = "ridge";
+    before.tributes[1]!.position = "river";
+    const { events } = resolveRound(before, allRest(before));
+
+    const heat = findEvent(
+      events,
+      "HazardStruck",
+      (e) => e.hazardId === "placeholder-heat",
+    )!;
+    const afterHeat = events.filter((e) => e.seq > heat.seq);
+    for (const t of before.tributes) {
+      expect(
+        findEvent(
+          afterHeat,
+          "TributeHealthChanged",
+          (e) => e.tributeId === t.tributeId && e.delta === -HEAT_DAMAGE,
+        ),
+      ).toBeDefined();
+    }
+  });
+
+  test("heat doesn't fire on a night round (round 2)", () => {
+    const before = eventsMatch(8);
+    before.round = 1;
+    const { events } = resolveRound(before, allRest(before));
+
+    expect(
+      findEvent(
+        events,
+        "HazardStruck",
+        (e) => e.hazardId === "placeholder-heat",
+      ),
+    ).toBeUndefined();
+  });
+
+  test("rockfall fires on its schedule (round 6, a night round) and hits only tributes in the ridge", () => {
+    const before = eventsMatch(8);
+    before.round = 5;
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    const { events } = resolveRound(before, allRest(before));
+
+    const rockfall = findEvent(
+      events,
+      "HazardStruck",
+      (e) => e.hazardId === "placeholder-rockfall",
+    );
+    expect(rockfall).toMatchObject({
+      scope: "zone",
+      zoneId: "ridge",
+      location: "ridge",
+      damage: 20,
+    });
+
+    const hits = filterEvents(
+      events.filter((e) => e.seq > rockfall!.seq),
+      "TributeHealthChanged",
+      (e) => e.delta < 0,
+    );
+    expect(hits.map((e) => e.tributeId)).toEqual(["t1"]);
+    expect(hits[0]!.delta).toBe(-ROCKFALL_DAMAGE);
+  });
+
+  test("rockfall doesn't fire off its schedule (round 4), and fires again on round 9", () => {
+    const off = eventsMatch(8);
+    off.round = 3;
+    off.tributes[0]!.position = "ridge";
+    expect(
+      findEvent(
+        resolveRound(off, allRest(off)).events,
+        "HazardStruck",
+        (e) => e.hazardId === "placeholder-rockfall",
+      ),
+    ).toBeUndefined();
+
+    const on = eventsMatch(8);
+    on.round = 8;
+    on.tributes[0]!.position = "ridge";
+    expect(
+      findEvent(
+        resolveRound(on, allRest(on)).events,
+        "HazardStruck",
+        (e) => e.hazardId === "placeholder-rockfall",
+      ),
+    ).toBeDefined();
+  });
+
+  test("a zone hazard never fires in a closed zone", () => {
+    const before = eventsMatch(8);
+    before.round = 5;
+    before.closedZoneIds = ["ridge"];
+    placeAll(before, "centre");
+    const { events } = resolveRound(before, allRest(before));
+
+    expect(
+      findEvent(
+        events,
+        "HazardStruck",
+        (e) => e.hazardId === "placeholder-rockfall",
+      ),
+    ).toBeUndefined();
+  });
+
+  test("resistance: a higher resisting stat takes less damage (agility vs rockfall)", () => {
+    const before = eventsMatch(8);
+    before.round = 5;
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    before.tributes[1]!.position = "ridge";
+    before.tributes[0]!.stats.agility = 10;
+    before.tributes[1]!.stats.agility = 1;
+    const { events } = resolveRound(before, allRest(before));
+
+    const rockfall = findEvent(
+      events,
+      "HazardStruck",
+      (e) => e.hazardId === "placeholder-rockfall",
+    )!;
+    const after = events.filter((e) => e.seq > rockfall.seq);
+    const hitT1 = findEvent(
+      after,
+      "TributeHealthChanged",
+      (e) => e.tributeId === "t1" && e.delta < 0,
+    )!;
+    const hitT2 = findEvent(
+      after,
+      "TributeHealthChanged",
+      (e) => e.tributeId === "t2" && e.delta < 0,
+    )!;
+
+    expect(hitT1.delta).toBe(-expectedDamage(20, 10));
+    expect(hitT2.delta).toBe(-expectedDamage(20, 1));
+  });
+
+  test("a hazard can kill: TributeDied with cause { kind: 'hazard', hazardId }", () => {
+    const before = eventsMatch(8);
+    before.round = 5;
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    before.tributes[0]!.hp = 1;
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "TributeDied",
+        victimId: "t1",
+        cause: { kind: "hazard", hazardId: "placeholder-rockfall" },
+      }),
+    );
+    expect(after.tributes[0]!.alive).toBe(false);
+  });
+
+  test("dead tributes aren't hit", () => {
+    const before = eventsMatch(8);
+    markDead(before, 1, 0);
+    const { events } = resolveRound(before, allRest(before));
+
+    const heat = findEvent(
+      events,
+      "HazardStruck",
+      (e) => e.hazardId === "placeholder-heat",
+    )!;
+    expect(
+      findEvent(
+        events.filter((e) => e.seq > heat.seq),
+        "TributeHealthChanged",
+        (e) => e.tributeId === "t2",
+      ),
+    ).toBeUndefined();
+  });
+
+  test("hiding doesn't protect against a hazard", () => {
+    const before = eventsMatch(8);
+    const actions = allRest(before);
+    actions["t1"] = { type: "hide" };
+    const { events } = resolveRound(before, actions);
+
+    const heat = findEvent(
+      events,
+      "HazardStruck",
+      (e) => e.hazardId === "placeholder-heat",
+    )!;
+    expect(
+      findEvent(
+        events.filter((e) => e.seq > heat.seq),
+        "TributeHealthChanged",
+        (e) => e.tributeId === "t1" && e.delta === -HEAT_DAMAGE,
+      ),
+    ).toBeDefined();
+  });
+});
+
+describe("zone closures", () => {
+  test("below the threshold (3 alive / 4 open): the first zone in closureOrder closes", () => {
+    const before = eventsMatch(3);
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "ZoneClosed", zoneId: "ridge" }),
+    );
+    expect(after.closedZoneIds).toEqual(["ridge"]);
+  });
+
+  test("at the threshold (8 alive / 4 open = 2): nothing closes", () => {
+    const before = eventsMatch(8);
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(findEvent(events, "ZoneClosed")).toBeUndefined();
+    expect(after.closedZoneIds).toEqual([]);
+  });
+
+  test("at most one zone closes per round, even if still below the threshold afterwards", () => {
+    const before = eventsMatch(3);
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(filterEvents(events, "ZoneClosed")).toHaveLength(1);
+    expect(after.closedZoneIds).toHaveLength(1);
+  });
+
+  test("the next round closes the next zone in order (river)", () => {
+    const before = eventsMatch(3);
+    const { state: afterOne } = resolveRound(before, allRest(before));
+    const { state: afterTwo, events } = resolveRound(
+      afterOne,
+      allRest(afterOne),
+    );
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "ZoneClosed", zoneId: "river" }),
+    );
+    expect(afterTwo.closedZoneIds).toEqual(["ridge", "river"]);
+  });
+
+  test("the final zone never closes", () => {
+    const before = eventsMatch(3);
+    before.closedZoneIds = ["ridge", "river", "forest"];
+    placeAll(before, "centre");
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(findEvent(events, "ZoneClosed")).toBeUndefined();
+    expect(after.closedZoneIds).toEqual(["ridge", "river", "forest"]);
+  });
+
+  test("an arena with an empty closureOrder never closes zones (the original placeholder)", () => {
+    const before = createMatch(makeConfig()); // placeholder arena, 3 tributes
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(findEvent(events, "ZoneClosed")).toBeUndefined();
+    expect(after.closedZoneIds).toEqual([]);
+  });
+
+  test("hazard deaths count before the closure check", () => {
+    // 8 alive in 4 open zones = 2 (no closure), until rockfall kills t1 -> 7 / 4 < 2 -> closure
+    const before = eventsMatch(8);
+    before.round = 5;
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    before.tributes[0]!.hp = 1;
+    const { events } = resolveRound(before, allRest(before));
+
+    expect(findEvent(events, "ZoneClosed")).toBeDefined();
+  });
+
+  test("hazards resolve before closures: a tribute in the closing zone is hit by its hazard first", () => {
+    const before = eventsMatch(3);
+    before.round = 5;
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    const { events } = resolveRound(before, allRest(before));
+
+    const rockfall = findEvent(
+      events,
+      "HazardStruck",
+      (e) => e.hazardId === "placeholder-rockfall",
+    )!;
+    const closed = findEvent(
+      events,
+      "ZoneClosed",
+      (e) => e.zoneId === "ridge",
+    )!;
+    expect(rockfall.seq).toBeLessThan(closed.seq);
+  });
+});
+
+describe("forced moves", () => {
+  test("a tribute in the closing zone is pushed to the open neighbour that closes latest (ridge -> forest)", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "TributeChangedZone",
+        tributeId: "t1",
+        previousZoneId: "ridge",
+        currentZoneId: "forest",
+        forced: true,
+      }),
+    );
+    expect(after.tributes[0]!.position).toBe("forest");
+  });
+
+  test("from the forest, it picks the centre (closes latest), never the already-closed ridge", () => {
+    const before = eventsMatch(3); // 3 alive / 2 open < 2 -> forest closes
+    before.closedZoneIds = ["ridge", "river"];
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "forest";
+    const { state: after, events } = resolveRound(before, allRest(before));
+
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "TributeChangedZone",
+        tributeId: "t1",
+        previousZoneId: "forest",
+        currentZoneId: "centre",
+        forced: true,
+      }),
+    );
+    expect(after.tributes[0]!.position).toBe("centre");
+  });
+
+  test("a forced move costs hunger: the next event is the tribute's TributeHungerChanged", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    const { events } = resolveRound(before, allRest(before));
+
+    const forced = findEvent(
+      events,
+      "TributeChangedZone",
+      (e) => e.tributeId === "t1" && e.forced === true,
+    )!;
+    const next = events[events.indexOf(forced) + 1];
+    expect(next).toMatchObject({
+      type: "TributeHungerChanged",
+      tributeId: "t1",
+    });
+    expect((next as { delta: number }).delta).toBeGreaterThan(0);
+
+    // t1 is first in the tick order, so the end-of-round hunger tick alone could
+    // satisfy the check above. A forced move must add a SECOND hunger event.
+    const hungerT1 = filterEvents(
+      events,
+      "TributeHungerChanged",
+      (e) => e.tributeId === "t1",
+    );
+    expect(hungerT1).toHaveLength(2);
+  });
+
+  test("a forced move doesn't use the tribute's action: it still forages, then is pushed", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    const actions = allRest(before);
+    actions["t1"] = { type: "forage" };
+    const { events } = resolveRound(before, actions);
+
+    const foraged = findEvent(
+      events,
+      "TributeForaged",
+      (e) => e.tributeId === "t1",
+    )!;
+    const forced = findEvent(
+      events,
+      "TributeChangedZone",
+      (e) => e.tributeId === "t1" && e.forced === true,
+    )!;
+    expect(foraged).toBeDefined();
+    expect(foraged.seq).toBeLessThan(forced.seq);
+  });
+
+  test("the forced move happens before the end-of-round hunger tick", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    before.tributes[0]!.position = "ridge";
+    const { events } = resolveRound(before, allRest(before));
+
+    const forced = findEvent(
+      events,
+      "TributeChangedZone",
+      (e) => e.tributeId === "t1" && e.forced === true,
+    )!;
+    const hungerT1 = filterEvents(
+      events,
+      "TributeHungerChanged",
+      (e) => e.tributeId === "t1",
+    );
+    expect(hungerT1.at(-1)!.seq).toBeGreaterThan(forced.seq);
+  });
+
+  test("dead tributes in a closing zone aren't moved", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    before.tributes[1]!.position = "ridge";
+    markDead(before, 1, 0);
+    const { events } = resolveRound(before, allRest(before));
+
+    expect(
+      findEvent(events, "TributeChangedZone", (e) => e.tributeId === "t2"),
+    ).toBeUndefined();
+  });
+
+  test("a normal move doesn't have forced set", () => {
+    const before = eventsMatch(8);
+    placeAll(before, "centre");
+    const actions = allRest(before);
+    actions["t1"] = { type: "move_to", zoneId: "forest" };
+    const { events } = resolveRound(before, actions);
+
+    const move = findEvent(
+      events,
+      "TributeChangedZone",
+      (e) => e.tributeId === "t1",
+    )!;
+    expect(move.forced).toBeUndefined();
+  });
+
+  test("move_to a closed zone throws (the game gate never offers it)", () => {
+    const before = eventsMatch(8);
+    before.closedZoneIds = ["ridge"];
+    placeAll(before, "forest");
+    const actions = allRest(before);
+    actions["t1"] = { type: "move_to", zoneId: "ridge" };
+
+    expect(() => resolveRound(before, actions)).toThrow("ridge");
+  });
+});

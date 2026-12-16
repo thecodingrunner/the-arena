@@ -77,7 +77,7 @@ After step 10: 146.5 hours used. Learning work has been running at about 2× the
 | 2026-11-20 |   10  | 2.0         | Step 10: alliance design doc, types, sim propose/accept/betray, describeEvent lines | |
 | 2026-11-21 |   1   | 0.6         | Step 10: pinned betrayer, witnessed alliance rules, surpriseBonus tests | |
 | 2026-11-25 |   1   | 0.2         | Step 10: decide game gate for alliances, pendingOffers in perceive | |
-| 2026-12-15 |   5   | 3.2         | Step 10: legalActions, prompt alliance menu and rules, random agent, alliance facts, one-ally fixes, hunt schema fix (step 10 done) | Back after Vietnam and another project |
+| 2026-12-15 |   6.5   | 4.2         | Step 10: legalActions, prompt alliance menu and rules, random agent, alliance facts, one-ally fixes, hunt schema fix (step 10 done) | Back after Vietnam and another project |
 
 **Running total:** 146.5 / 250 hours (to 2026-12-15)
 **With Claude total:** 64.3 hours

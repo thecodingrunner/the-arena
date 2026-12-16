@@ -13,6 +13,7 @@ import type {
   AllianceProposalFailed,
   AllianceProposed,
   GameEvent,
+  HazardStruck,
   SponsorGiftDelivered,
   TributeAmmunitionChanged,
   TributeAttacked,
@@ -24,7 +25,6 @@ import type {
   TributeHungerChanged,
   TributeRested,
   ZoneClosed,
-  ZoneFlooded,
 } from "@arena/shared";
 
 describe("witnessed", () => {
@@ -465,20 +465,10 @@ describe("witnessed", () => {
 
     const events: GameEvent[] = [
       ev({
-        type: "ZoneFlooded",
-        zoneId: "river",
-        location: "river",
-      }) as ZoneFlooded,
-      ev({
         type: "ZoneClosed",
         zoneId: "river",
         location: "river",
       }) as ZoneClosed,
-      ev({
-        type: "ZoneFlooded",
-        zoneId: "centre",
-        location: "centre",
-      }) as ZoneFlooded,
       ev({
         type: "ZoneClosed",
         zoneId: "centre",
@@ -489,15 +479,9 @@ describe("witnessed", () => {
     const witnessedT1 = witnessed(before, events, "t1");
 
     expect(witnessedT1).toContainEqual(
-      expect.objectContaining({ type: "ZoneFlooded", zoneId: "river" }),
-    );
-    expect(witnessedT1).toContainEqual(
       expect.objectContaining({ type: "ZoneClosed", zoneId: "river" }),
     );
 
-    expect(witnessedT1).not.toContainEqual(
-      expect.objectContaining({ type: "ZoneFlooded", zoneId: "centre" }),
-    );
     expect(witnessedT1).not.toContainEqual(
       expect.objectContaining({ type: "ZoneClosed", zoneId: "centre" }),
     );
@@ -939,7 +923,7 @@ describe("witnessed", () => {
 
     placeAll(before, "centre");
 
-    before.tributes[2]!.position = "forest"
+    before.tributes[2]!.position = "forest";
 
     const witnessedT1 = witnessed(before, events, "t1");
     const witnessedT2 = witnessed(before, events, "t2");
@@ -999,6 +983,102 @@ describe("witnessed", () => {
         memberIds: ["t1", "t2"],
         location: "centre",
       }),
+    );
+  });
+
+  // Arena events (step 11)
+
+  test("a map-wide HazardStruck (location 'arena') is seen by every living tribute, in any zone", () => {
+    const before = createMatch(makeConfig({ arenaId: "placeholder-events" }));
+    before.tributes[0]!.position = "forest";
+    before.tributes[1]!.position = "river";
+
+    const events: GameEvent[] = [
+      ev({
+        type: "HazardStruck",
+        hazardId: "placeholder-heat",
+        scope: "map",
+        zoneId: null,
+        damage: 6,
+        location: "arena",
+      }) as HazardStruck,
+    ];
+
+    for (const id of ["t1", "t2"]) {
+      expect(witnessed(before, events, id)).toContainEqual(
+        expect.objectContaining({
+          type: "HazardStruck",
+          hazardId: "placeholder-heat",
+        }),
+      );
+    }
+  });
+
+  test("a dead tribute doesn't see a later map-wide hazard", () => {
+    const before = createMatch(makeConfig({ arenaId: "placeholder-events" }));
+    before.tributes[0]!.alive = false;
+    before.tributes[0]!.hp = 0;
+
+    const events: GameEvent[] = [
+      ev({
+        type: "HazardStruck",
+        hazardId: "placeholder-heat",
+        scope: "map",
+        zoneId: null,
+        damage: 6,
+        location: "arena",
+      }) as HazardStruck,
+    ];
+
+    expect(witnessed(before, events, "t1")).toEqual([]);
+  });
+
+  test("a zone HazardStruck is seen only by tributes in that zone", () => {
+    const before = createMatch(makeConfig({ arenaId: "placeholder-events" }));
+    before.tributes[0]!.position = "ridge";
+    before.tributes[1]!.position = "centre";
+
+    const events: GameEvent[] = [
+      ev({
+        type: "HazardStruck",
+        hazardId: "placeholder-rockfall",
+        scope: "zone",
+        zoneId: "ridge",
+        damage: 20,
+        location: "ridge",
+      }) as HazardStruck,
+    ];
+
+    expect(witnessed(before, events, "t1")).toHaveLength(1);
+    expect(witnessed(before, events, "t2")).toEqual([]);
+  });
+
+  test("a forced move updates your position: you then see events in the zone you were pushed to", () => {
+    const before = createMatch(makeConfig({ arenaId: "placeholder-events" }));
+    before.tributes[0]!.position = "ridge";
+    before.tributes[2]!.position = "forest";
+
+    const events: GameEvent[] = [
+      ev(
+        {
+          type: "TributeChangedZone",
+          tributeId: "t1",
+          previousZoneId: "ridge",
+          currentZoneId: "forest",
+          forced: true,
+          location: "ridge",
+        },
+        0,
+      ) as TributeChangedZone,
+      ev(
+        { type: "TributeRested", tributeId: "t3", location: "forest" },
+        1,
+        2,
+      ) as TributeRested,
+    ];
+
+    expect(witnessed(before, events, "t1")).toContainEqual(
+      expect.objectContaining({ type: "TributeRested", tributeId: "t3" }),
     );
   });
 });

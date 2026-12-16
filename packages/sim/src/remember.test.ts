@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import { createMatch } from "./createMatch";
 import { ev, makeConfig, makeTributes } from "./testFixtures";
 import type {
-  MatchConfig,
   TributeAttacked,
   TributeChangedZone,
   TributeForaged,
@@ -60,7 +59,7 @@ describe("remember", () => {
       ) as TributeForaged,
     ];
 
-    const { recent, facts } = remember(match, events, "t1", 10);
+    const { recent } = remember(match, events, "t1", 10);
 
     expect(recent).not.toContainEqual(
       expect.objectContaining({

@@ -39,6 +39,7 @@ export function perceive(state: GameState, tributeId: TributeId): Perception {
 
   const adjacentZoneIds = arena.edges
     .filter((e) => e.from === zone.zoneId)
+    .filter((e) => !state.closedZoneIds.includes(e.to))
     .map((e) => e.to);
 
   return {

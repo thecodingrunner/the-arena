@@ -204,9 +204,23 @@ Memory event classifications
 | | Events | Witnessed by |
 | | ------ | ------------ |
 | Public | TributeAttacked, TributeDied, TributeForaged, TributeRested, TributeGainedItem, TributeBetrayedAlliance, TributeChangedZone | anyone in that zone at that seq who can see the actor |
-| Zone-wide | ZoneFlooded, ZoneClosed | anyone in that zone |
+| Zone-wide | ZoneClosed, HazardStruck (scope "zone") | anyone in that zone |
+| Map-wide | HazardStruck (scope "map", location "arena") | every living tribute, wherever they are |
 | Private | TributeHungerChanged, TributeHealthChanged, TributeAmmunitionChanged, SponsorGiftDelivered | the subject only |
 | Hidden by decision | TributeHid | the subject only (today's decision) |
+
+A forced move (`TributeChangedZone` with `forced: true`, from a zone closing) is an ordinary public `TributeChangedZone`: seen by anyone in the closing zone who can see the tribute, and always by the tribute itself.
+
+Arena event lines (step 11, see `docs/zone-closure.md`):
+
+| Event | Line |
+| ----- | ---- |
+| HazardStruck, map-wide | "midday heat struck everywhere." |
+| HazardStruck, zone | "rockfall struck the ridge." |
+| TributeChangedZone, forced | "you had to leave the ridge for the forest as it closed." / "Mara (t2) had to leave ..." |
+| TributeDied, hazard | "Mara (t2) died of rockfall." |
+
+Hazard names come from `hazardName(hazardId)` in `shared`, which looks the id up across every arena (safe because hazard ids are globally unique, checked in `arenas.test.ts`) and throws on an unknown id, so the prompt never shows a bare id.
 
 ## From the design boards (tribute detail screen)
 

@@ -260,4 +260,12 @@ describe("perceive", () => {
       perception.visibleTributes.find((t) => t.tributeId === "t2")?.allyId,
     ).toBe("t3");
   });
+
+  test("closed zones aren't in adjacentZoneIds (you can't move into a sealed zone)", () => {
+    const before = createMatch(makeConfig({ arenaId: "placeholder-events" }));
+    before.tributes[0]!.position = "forest"; // forest -> centre, forest -> ridge
+    before.closedZoneIds = ["ridge"];
+
+    expect(perceive(before, "t1").adjacentZoneIds).toEqual(["centre"]);
+  });
 });

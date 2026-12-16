@@ -1,4 +1,4 @@
-import type { Action, AgentDecision, Decide, Perception, Rng } from "@arena/shared";
+import type { Action, Decide, Perception, Rng } from "@arena/shared";
 import { legalActions } from "./legalActions";
 
 export function makeRandomDecide(agentRng: Rng): Decide {

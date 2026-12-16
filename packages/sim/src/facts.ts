@@ -127,8 +127,8 @@ export function buildFacts(
       case "ZoneWaterChanged":
       case "ZoneFoodChanged":
       case "MatchEnded":
-      case "ZoneFlooded":
       case "ZoneClosed":
+      case "HazardStruck":
         break;
       default: {
         const unhandled: never = e; // compile error if a case is missing
