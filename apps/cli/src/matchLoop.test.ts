@@ -435,4 +435,44 @@ describe("matchLoop", { timeout: 60_000 }, () => {
       }
     },
   );
+  // Step 13: onRound lets watchers (the narrator) see each round without changing the match.
+  test("onRound is called once per round, in order, with exactly that round's events and decisions", async () => {
+    const config: MatchConfig = {
+      matchId: "match-1",
+      arenaId: "placeholder",
+      seed: 7,
+      tributes: makeCliTributes(8),
+    };
+    const seen: { round: number; eventRounds: number[]; deciders: number }[] = [];
+
+    const { events, decisions } = await runMatch(
+      createMatch(config),
+      makeRandomDecide(createRng(7)),
+      [],
+      ({ state, events, decisions }) => {
+        seen.push({
+          round: state.round,
+          eventRounds: [...new Set(events.map((e) => e.round))],
+          deciders: Object.keys(decisions).length,
+        });
+      },
+    );
+
+    expect(seen.map((s) => s.round)).toEqual(decisions.map((_, i) => i + 1));
+    expect(seen.every((s) => s.eventRounds.length === 1 && s.eventRounds[0] === s.round)).toBe(true);
+    expect(seen.map((s) => s.deciders)).toEqual(decisions.map((d) => Object.keys(d).length));
+    expect(seen.length).toBe(events.at(-1)!.round);
+  });
+
+  test("onRound doesn't change the match: same seed, same events with or without it", async () => {
+    const config: MatchConfig = {
+      matchId: "match-1",
+      arenaId: "glass-flats",
+      seed: 3,
+      tributes: makeCliTributes(8),
+    };
+    const without = await runMatch(createMatch(config), makeRandomDecide(createRng(3)));
+    const withHook = await runMatch(createMatch(config), makeRandomDecide(createRng(3)), [], () => {});
+    expect(withHook.events).toEqual(without.events);
+  });
 });

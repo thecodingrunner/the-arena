@@ -483,3 +483,32 @@ export type Decide = (
   memory: Memory,
   tags: Record<TributeId, Tags>,
 ) => Promise<AgentDecision>;
+
+// Narrator (Phase 1 step 13, docs/narrator.md). Cosmetic: stored next to the event log, never read by sim.
+
+// One line of commentary, pinned to the event it describes so playback can show it at the right moment.
+export type NarrationLine = { round: number; seq: number; text: string };
+
+// What the broadcast knows about a tribute after the round: context for the narrator, not narrated as is.
+export type NarratorRosterEntry = {
+  tributeId: TributeId;
+  name: string;
+  hp: number;
+  zoneId: ZoneId;
+  alive: boolean;
+  allyId: TributeId | null;
+};
+
+// Everything the narrator sees for one round. Deliberately no intents and no personality prompts.
+export type NarratorInput = {
+  arenaId: ArenaId;
+  round: number;
+  events: GameEvent[]; // this round's events, unfiltered (the narrator drops the noise)
+  spoken: { tributeId: TributeId; line: string }[]; // what tributes said out loud this round
+  roster: NarratorRosterEntry[];
+  previous: NarrationLine[]; // earlier narration (the narrator keeps only the last few rounds)
+};
+
+export type NarrationResult =
+  | { source: "llm"; lines: NarrationLine[] }
+  | { source: "fallback"; reason: ModelFailureReason; lines: [] };

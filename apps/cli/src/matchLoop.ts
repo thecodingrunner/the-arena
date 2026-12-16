@@ -10,10 +10,19 @@ import type {
 } from "@arena/shared";
 import { MAX_ROUNDS, perceive, remember, resolveRound } from "@arena/sim";
 
+// Called after each round resolves, with that round's result. For things that watch the match
+// (the narrator, later the live stream) without being able to change it: runMatch doesn't wait for it.
+export type OnRound = (round: {
+  state: GameState;
+  events: GameEvent[];
+  decisions: Record<TributeId, AgentDecision>;
+}) => void;
+
 export async function runMatch(
   initialState: GameState,
   decide: Decide,
   gifts: SponsorGift[] = [],
+  onRound?: OnRound,
 ): Promise<{
   state: GameState;
   actions: RoundActions[];
@@ -72,6 +81,7 @@ export async function runMatch(
     events.push(...roundEvents);
     actions.push(roundActions);
     decisions.push(roundDecisions);
+    onRound?.({ state, events: roundEvents, decisions: roundDecisions });
   }
 
   return {

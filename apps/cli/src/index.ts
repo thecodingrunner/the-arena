@@ -4,12 +4,29 @@
 // Usage: npm start -w apps/cli -- --seed 42 --tributes 8 --agent-seed 7 --gift 5:t3:medkit
 // Real LLM match (run from the repo root so the key is read from .env, never from a file in git):
 //   npx tsx --env-file=.env apps/cli/src/index.ts --agent claude --tributes 8
+// Narrated (prints commentary instead of the raw event log; random agents keep it cheap):
+//   npx tsx --env-file=.env apps/cli/src/index.ts --arena glass-flats --narrate
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
-import type { AgentDecision, Decide, MatchConfig, TributeId } from "@arena/shared";
+import type {
+  AgentDecision,
+  Decide,
+  GameEvent,
+  MatchConfig,
+  NarrationResult,
+  TributeId,
+} from "@arena/shared";
+import { phaseOf } from "@arena/shared";
 import { createMatch, createRng } from "@arena/sim";
-import { makeClaudeCallModel, makeDecide, makeRandomDecide } from "@arena/agents";
+import {
+  makeClaudeCallModel,
+  makeClaudeNarratorCallModel,
+  makeDecide,
+  makeNarrator,
+  makeRandomDecide,
+} from "@arena/agents";
 import { runMatch } from "./matchLoop";
+import { narrateAlongside } from "./narration";
 import { makeCliTributes } from "./cliTributes";
 import { parseGiftFlags } from "./cliGifts";
 
@@ -24,6 +41,7 @@ const { values } = parseArgs({
     // multiple: true lets the flag repeat; values.gift is then a string[] (or undefined)
     gift: { type: "string", multiple: true },
     agent: { type: "string", default: "random" }, // "random" (free, offline) or "claude" (real API calls)
+    narrate: { type: "boolean", default: false }, // commentary from the narrator (real API calls)
   },
 });
 
@@ -50,16 +68,27 @@ const config: MatchConfig = {
 //    the agents get their own RNG, so agent choices never use up engine draws.
 const state = createMatch(config);
 const decide = makeAgent(values.agent, config);
+if (values.narrate && !process.env.ANTHROPIC_API_KEY) {
+  throw new Error("--narrate needs ANTHROPIC_API_KEY (run with --env-file=.env from the repo root)");
+}
+const narration = values.narrate
+  ? narrateAlongside(makeNarrator(makeClaudeNarratorCallModel(new Anthropic())), config.arenaId)
+  : null;
 const { events, state: finalState, decisions } = await runMatch(
   state,
   decide,
   gifts,
+  narration?.onRound,
 );
 
-// 4. Print. One line per event for now; the narrator (step 12) replaces this later.
-for (const event of events) {
-  const { type, round, seq, ...details } = event;
-  console.log(`[round ${round} #${seq}] ${type} ${JSON.stringify(details)}`);
+// 4. Print: the narration if asked for, otherwise one line per event.
+if (narration) {
+  printNarration(await narration.done(), events);
+} else {
+  for (const event of events) {
+    const { type, round, seq, ...details } = event;
+    console.log(`[round ${round} #${seq}] ${type} ${JSON.stringify(details)}`);
+  }
 }
 console.log("\nResult:", JSON.stringify(finalState.result, null, 2));
 printDecisionSummary(decisions);
@@ -105,6 +134,25 @@ Decisions: ${total} over ${decisions.length} rounds`);
   console.log("Sources:", sources);
   console.log(`Fallback rate: ${rate}%`, fallbackReasons);
   console.log("Actions:", actionTypes);
+}
+
+// Prints each round's commentary, and how many rounds had none because the call failed.
+function printNarration(results: NarrationResult[], events: GameEvent[]): void {
+  const failures: Record<string, number> = {};
+  for (const [i, result] of results.entries()) {
+    const round = i + 1;
+    console.log(`\n— Round ${round} (${phaseOf(round)}) —`);
+    if (result.source === "fallback") {
+      failures[result.reason] = (failures[result.reason] ?? 0) + 1;
+      console.log("(no commentary this round)");
+    }
+    for (const line of result.lines) console.log(line.text);
+  }
+  const lineCount = results.reduce((n, r) => n + r.lines.length, 0);
+  console.log(
+    `\nNarration: ${lineCount} lines over ${results.length} rounds (${events.length} events)`,
+    Object.keys(failures).length > 0 ? failures : "",
+  );
 }
 
 // Converts a flag's string value to an integer, failing loudly on input like "--seed abc".
