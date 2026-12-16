@@ -72,7 +72,6 @@ export type Zone = {
   food: number;
   water: number;
   cover: number;
-  hazardLevel: number;
 };
 
 // Edges are {from, to}: allows one-way edges and per-edge cost

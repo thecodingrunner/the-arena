@@ -216,9 +216,11 @@ Arena event lines (step 11, see `docs/zone-closure.md`):
 | Event | Line |
 | ----- | ---- |
 | HazardStruck, map-wide | "midday heat struck everywhere." |
-| HazardStruck, zone | "rockfall struck the ridge." |
-| TributeChangedZone, forced | "you had to leave the ridge for the forest as it closed." / "Mara (t2) had to leave ..." |
+| HazardStruck, zone | "rockfall struck Ridge (ridge)." |
+| TributeChangedZone, forced | "you had to leave Ridge (ridge) for Forest (forest) as it closed." / "Mara (t2) had to leave ..." |
 | TributeDied, hazard | "Mara (t2) died of rockfall." |
+
+Zones are shown as "Name (id)", like tributes ("Mara (t2)"): the name to reason with, the id to use in `move_to`. This applies to every zone in the prompt (events, your zone, last seen, heading); the action menu keeps bare ids. Names come from `zoneName(zoneId)` in `shared`, which is safe to look up by id alone because a zone id has the same name in every arena (checked in `arenas.test.ts`).
 
 Hazard names come from `hazardName(hazardId)` in `shared`, which looks the id up across every arena (safe because hazard ids are globally unique, checked in `arenas.test.ts`) and throws on an unknown id, so the prompt never shows a bare id.
 

@@ -6,6 +6,7 @@ import {
   sanitisePersonality,
   sponsorItemDefinitions,
   weaponDefinitions,
+  zoneName,
   type Action,
   type AllianceBetrayed,
   type AllianceProposalFailed,
@@ -138,7 +139,7 @@ ${perception.pendingOffers.length > 0 ? perception.pendingOffers.map((id) => `${
 
 You now: hp ${hp}/${MAX_HP} · hunger ${hunger}/${MAX_HUNGER} (higher is worse)${hunger >= MAX_HUNGER ? ": starving, losing hp every round" : ""} · inventory: ${listOrNone(inventorySection(inventory))}
 Your ally: ${perception.self.allyId !== null ? `${names[perception.self.allyId]} (${perception.self.allyId})` : "none"}
-Your zone: ${zoneId} · food ${food} · water ${water} · cover ${cover}
+Your zone: ${zoneLabel(zoneId)} · food ${food} · water ${water} · cover ${cover}
 Tributes here:
 ${listNewlineOrNone(visibleTributes.map((t) => `${t.name} (${t.tributeId})${t.hidLastRound ? ", hid last round" : ""}${t.allyId !== null ? `, allied with ${label(t.allyId, names, perception.self.tributeId)}` : ""}`))}
 
@@ -240,7 +241,9 @@ export function describeEvent(
     case "TributeForaged":
       return `${label(event.tributeId, names, selfId)} ${event.success ? "successfully foraged" : "failed to forage"}.`;
     case "TributeChangedZone":
-      return `${label(event.tributeId, names, selfId)} ${event.forced ? `had to leave the ${event.previousZoneId} for the` : "moved to the"} ${event.currentZoneId}${event.forced ? " as it closed" : ""}.`;
+      return event.forced
+        ? `${label(event.tributeId, names, selfId)} had to leave ${zoneLabel(event.previousZoneId)} for ${zoneLabel(event.currentZoneId)} as it closed.`
+        : `${label(event.tributeId, names, selfId)} moved to ${zoneLabel(event.currentZoneId)}.`;
     case "TributeDied":
       return `${label(event.victimId, names, selfId)} died ${deathCause(event)}.`;
     case "TributeAttacked":
@@ -250,9 +253,9 @@ export function describeEvent(
     case "TributeGainedItem":
       return `you gained a ${weaponName(event.item.definitionId)}.`;
     case "ZoneClosed":
-      return `the ${event.zoneId} closed.`;
+      return `${zoneLabel(event.zoneId)} closed.`;
     case "HazardStruck":
-      return `${hazardName(event.hazardId)} struck ${event.scope === "zone" ? `the ${event.zoneId}` : "everywhere"}.`;
+      return `${hazardName(event.hazardId)} struck ${event.zoneId !== null ? zoneLabel(event.zoneId) : "everywhere"}.`;
     case "AllianceBetrayed":
       return `${label(event.betrayerId, names, selfId)} ${event.outcome === "success" ? "betrayed" : "attempted to betray"} ${label(event.victimId, names, selfId)}${betrayOutcome(event)}.`;
     case "AllianceFormed":
@@ -336,8 +339,8 @@ export function factsSection(
     if (f.betrayedYou) parts.push(`betrayed you (round ${f.betrayedYou})`);
     if (f.youBetrayed) parts.push(`you betrayed them (round ${f.youBetrayed})`);
     if (f.betrayed) parts.push(`betrayed ${f.betrayed.map((id) => label(id, names, selfId)).join(", ")}`)
-    parts.push(`last seen ${f.lastSeen.position}, round ${f.lastSeen.round}`);
-    if (f.heading) parts.push(`heading ${f.heading}`);
+    parts.push(`last seen ${zoneLabel(f.lastSeen.position)}, round ${f.lastSeen.round}`);
+    if (f.heading) parts.push(`heading ${zoneLabel(f.heading)}`);
     if (f.weaponsSeen)
       parts.push(`weapons seen ${f.weaponsSeen.map(weaponName).join(", ")}`);
     if (f.diedRound) parts.push(`died in round ${f.diedRound}`);
@@ -385,6 +388,11 @@ function label(
   const name = names[tributeId];
   if (!name) throw new Error(`no name for tribute ${tributeId}`);
   return tributeId === selfId ? "you" : `${name} (${tributeId})`;
+}
+
+// "Ground Zero (gz)": the name to reason with, the id to use in move_to (like "Mara (t2)").
+function zoneLabel(zoneId: string): string {
+  return `${zoneName(zoneId)} (${zoneId})`;
 }
 
 function weaponName(id: string | null): string {

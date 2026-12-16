@@ -53,10 +53,20 @@ actions -> hazards -> closures (with forced moves) -> hunger tick
 
 ## Prompt
 
-- Event lines: "midday heat struck everywhere.", "rockfall struck the ridge.", "you had to leave the ridge for the forest as it closed." ("had" works for "you" and others), "Mara (t2) died of rockfall."
+- Event lines: "midday heat struck everywhere.", "rockfall struck Ridge (ridge).", "you had to leave Ridge (ridge) for Forest (forest) as it closed." ("had" works for "you" and others), "Mara (t2) died of rockfall."
 - Hazard schedule: **not told to tributes for MVP** (decided 2026-12-16). They learn a hazard exists by witnessing it (`HazardStruck` in recent events), and closed zones simply drop out of `adjacentZoneIds`. Reasons: perception stays "what the tribute has seen", discovery is more dramatic to watch, and no prompt change is needed. Revisit in step 14: if batch runs show tributes repeatedly dying to a hazard they had already seen (e.g. staying on the ridge through rockfall), add a "known hazards" line built from witnessed `HazardStruck` events, not from the arena data.
 
 ## Data
 
 - Test arena `placeholder-events` in `shared/src/arenas.ts`: the placeholder's graph, `closureOrder` ridge -> river -> forest -> centre, `placeholder-heat` (map, 6, endurance, day) and `placeholder-rockfall` (zone ridge, 20, agility, every 3 from 3).
-- The four real arenas, with their closure orders and hazards, come in step 12.
+- The four real arenas (step 12) are in `shared/src/arenas.ts`. All are a hub and a ring: the central zone is the final zone, starting zones sit next to it, and every outer zone has an exit to the hub. Starting values, tuned in step 14:
+
+| Arena | Zones | Final zone | Map-wide hazard | Zone hazard |
+| ----- | ----- | ---------- | --------------- | ----------- |
+| Glass Flats | 5 | `gz` | midday heat, 6, endurance, day | sinkholes in `sink`, 20, agility, every 2 from 2 |
+| Sector Nine | 7 | `spire` | drone sweep, 5, stealth, night | collapsing tower in `glass-row`, 20, agility, every 3 from 3 |
+| The Verdance | 6 | `altar` | venomous fauna, 5, endurance, night | flash flood in `delta`, 25, strength, every 4 from 3 |
+| Whiteout | 9 | `beacon` | exposure, 5, endurance, night | thin ice in `crevasse`, 20, agility, every 3 from 3 |
+
+- Zone names and hazards come from the design boards and the Glass Flats prototype. Whiteout follows the design board (9 zones, including Pressure Ridge); the brief was updated to match.
+- Random agents, 8 tributes, 20 seeds each (2026-12-16): Glass Flats is the harshest (about 18 rounds, roughly a third of deaths from hazards); the others last about 21 to 22 rounds, with hazards causing 8 to 15% of deaths. Random agents forage badly, so hunger deaths are inflated.

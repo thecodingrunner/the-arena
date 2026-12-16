@@ -373,7 +373,7 @@ describe("prompt", () => {
         currentZoneId: "river",
         previousZoneId: "centre",
       }) as TributeChangedZone,
-      expected: "you moved to the river.",
+      expected: "you moved to River (river).",
     },
     {
       event: ev({
@@ -458,7 +458,7 @@ describe("prompt", () => {
         zoneId: "centre",
         location: "centre",
       }) as ZoneClosed,
-      expected: "the centre closed.",
+      expected: "Centre (centre) closed.",
     },
     {
       event: ev({
@@ -468,7 +468,7 @@ describe("prompt", () => {
         currentZoneId: "river",
         previousZoneId: "centre",
       }) as TributeChangedZone,
-      expected: "Mara (t2) moved to the river.",
+      expected: "Mara (t2) moved to River (river).",
     },
     {
       event: ev({
@@ -663,7 +663,7 @@ describe("prompt", () => {
         damage: 20,
         location: "ridge",
       }) as HazardStruck,
-      expected: "rockfall struck the ridge.",
+      expected: "rockfall struck Ridge (ridge).",
     },
     {
       event: ev({
@@ -674,7 +674,8 @@ describe("prompt", () => {
         forced: true,
         location: "ridge",
       }) as TributeChangedZone,
-      expected: "you had to leave the ridge for the forest as it closed.",
+      expected:
+        "you had to leave Ridge (ridge) for Forest (forest) as it closed.",
     },
     {
       event: ev({
@@ -685,7 +686,8 @@ describe("prompt", () => {
         forced: true,
         location: "ridge",
       }) as TributeChangedZone,
-      expected: "Mara (t2) had to leave the ridge for the forest as it closed.",
+      expected:
+        "Mara (t2) had to leave Ridge (ridge) for Forest (forest) as it closed.",
     },
     {
       event: ev({
@@ -800,7 +802,7 @@ describe("prompt", () => {
 
   // factsSection
 
-  test("factsSection converts data correctly: Kathryn (t4): attacked you 2× (last round 11) · last seen river, round 11 · killed Mara (t2)", () => {
+  test("factsSection converts data correctly: Kathryn (t4): attacked you 2× (last round 11) · last seen River (river), round 11 · killed Mara (t2)", () => {
     const facts: Record<TributeId, Facts> = {
       t4: {
         attackedYou: 2,
@@ -811,7 +813,7 @@ describe("prompt", () => {
     };
 
     expect(factsSection(facts, "t1", names)).toEqual([
-      "Kathryn (t4): attacked you 2× (last round 11) · killed Mara (t2) · last seen river, round 11",
+      "Kathryn (t4): attacked you 2× (last round 11) · killed Mara (t2) · last seen River (river), round 11",
     ]);
   });
 
@@ -823,7 +825,7 @@ describe("prompt", () => {
     };
 
     expect(factsSection(facts, "t1", names)).toEqual([
-      "Kathryn (t4): last seen river, round 11",
+      "Kathryn (t4): last seen River (river), round 11",
     ]);
   });
 
@@ -836,11 +838,11 @@ describe("prompt", () => {
     };
 
     expect(factsSection(facts, "t1", names)).toEqual([
-      "Kathryn (t4): last seen river, round 11 · died in round 11",
+      "Kathryn (t4): last seen River (river), round 11 · died in round 11",
     ]);
   });
 
-  test("all facts other than heading exist → 'Kathryn (t4): attacked you 2× (last round 11) · you attacked 2× (last round 11) · killed Mara (t2) · last seen river, round 11 · weapons seen Crowbar, Throwing Knives · died in round 11'", () => {
+  test("all facts other than heading exist → 'Kathryn (t4): attacked you 2× (last round 11) · you attacked 2× (last round 11) · killed Mara (t2) · last seen River (river), round 11 · weapons seen Crowbar, Throwing Knives · died in round 11'", () => {
     const facts: Record<TributeId, Facts> = {
       t4: {
         attackedYou: 2,
@@ -855,7 +857,7 @@ describe("prompt", () => {
     };
 
     expect(factsSection(facts, "t1", names)).toEqual([
-      "Kathryn (t4): attacked you 2× (last round 11) · you attacked 2× (last round 11) · killed Mara (t2) · last seen river, round 11 · weapons seen Crowbar, Throwing Knives · died in round 11",
+      "Kathryn (t4): attacked you 2× (last round 11) · you attacked 2× (last round 11) · killed Mara (t2) · last seen River (river), round 11 · weapons seen Crowbar, Throwing Knives · died in round 11",
     ]);
   });
 
@@ -929,6 +931,22 @@ describe("prompt", () => {
     expect(line).not.toContain("betrayed");
   });
 
+  test("a heading shows the zone's name and id: 'heading Forest (forest)'", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "river", round: 3 }, heading: "forest" },
+    };
+    expect(factsSection(facts, "t1", names)[0]).toContain(
+      "last seen River (river), round 3 · heading Forest (forest)",
+    );
+  });
+
+  test("an unknown zone id throws rather than showing a bare id", () => {
+    const facts: Record<TributeId, Facts> = {
+      t2: { lastSeen: { position: "nowhere", round: 3 } },
+    };
+    expect(() => factsSection(facts, "t1", names)).toThrow("nowhere");
+  });
+
   // tagsSection
 
   test("{ 't4': ['dangerous', 'avoid'] } → 'Kathryn (t4): dangerous, avoid'", () => {
@@ -980,6 +998,15 @@ describe("prompt", () => {
 
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(positions.every((e) => e >= 0)).toBe(true);
+  });
+
+  test("your zone shows its name and id: 'Your zone: Forest (forest)'", () => {
+    const perception = makePerception();
+    const memory: Memory = { recent: [], facts: {} };
+
+    expect(buildUserMessage(perception, memory, {}, names)).toContain(
+      "Your zone: Forest (forest)",
+    );
   });
 
   test("with no visible tributes, there's no - hunt: line and the word false appears nowhere", () => {

@@ -87,6 +87,18 @@ describe.each(arenaDefinitions)("arena $arenaId", (arena) => {
     }
   });
 
+  test("edges are two-way with the same cost, and there are no duplicate edges", () => {
+    const keys = arena.edges.map((e) => `${e.from}->${e.to}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const edge of arena.edges) {
+      const back = arena.edges.find(
+        (e) => e.from === edge.to && e.to === edge.from,
+      );
+      expect(back, `${edge.from}->${edge.to} has no way back`).toBeDefined();
+      expect(back!.cost).toBe(edge.cost);
+    }
+  });
+
   test("hazard ids are unique within the arena", () => {
     const ids = arena.hazards.map((h) => h.hazardId);
     expect(new Set(ids).size).toBe(ids.length);
@@ -96,4 +108,76 @@ describe.each(arenaDefinitions)("arena $arenaId", (arena) => {
 test("hazard ids are unique across all arenas (events and visuals look hazards up by id alone)", () => {
   const ids = arenaDefinitions.flatMap((a) => a.hazards.map((h) => h.hazardId));
   expect(new Set(ids).size).toBe(ids.length);
+});
+
+// The four real arenas (step 12). The checks above run on them too; these add what only
+// the real arenas promise.
+const REAL_ARENAS: { arenaId: string; zoneCount: number }[] = [
+  { arenaId: "sector-nine", zoneCount: 7 },
+  { arenaId: "verdance", zoneCount: 6 },
+  { arenaId: "whiteout", zoneCount: 9 },
+  { arenaId: "glass-flats", zoneCount: 5 },
+];
+
+describe.each(REAL_ARENAS)("real arena $arenaId", ({ arenaId, zoneCount }) => {
+  const arena = arenaDefinitions.find((a) => a.arenaId === arenaId)!;
+  const finalZone = arena?.closureOrder.at(-1);
+
+  test("exists, with the zone count from the brief", () => {
+    expect(arena).toBeDefined();
+    expect(arena.zones).toHaveLength(zoneCount);
+  });
+
+  test("has zone closures", () => {
+    expect(arena.closureOrder.length).toBe(zoneCount);
+  });
+
+  test("has at least one map-wide hazard and one zone hazard", () => {
+    expect(arena.hazards.some((h) => h.scope === "map")).toBe(true);
+    expect(arena.hazards.some((h) => h.scope === "zone")).toBe(true);
+  });
+
+  test("every starting zone is the final zone or next to it (brief: in or next to a central zone)", () => {
+    for (const id of arena.startingZoneIds) {
+      const nextToFinal = arena.edges.some(
+        (e) => e.from === id && e.to === finalZone,
+      );
+      expect(
+        id === finalZone || nextToFinal,
+        `${id} is not next to ${finalZone}`,
+      ).toBe(true);
+    }
+  });
+
+  test("no zone hazard sits in the final zone (it never closes, so the endgame would be a permanent hazard)", () => {
+    for (const hazard of arena.hazards) {
+      if (hazard.scope === "zone") expect(hazard.zoneId).not.toBe(finalZone);
+    }
+  });
+
+  test("hazard ids start with the arena id (keeps them unique as arenas are added)", () => {
+    for (const hazard of arena.hazards) {
+      expect(hazard.hazardId.startsWith(`${arenaId}-`)).toBe(true);
+    }
+  });
+});
+
+test("Glass Flats uses the cheat sheet's zone ids, so the Phase 2 visual config lines up", () => {
+  const glassFlats = arenaDefinitions.find((a) => a.arenaId === "glass-flats")!;
+  expect(glassFlats.zones.map((z) => z.zoneId).sort()).toEqual([
+    "dune",
+    "gz",
+    "mirror",
+    "sink",
+    "wreck",
+  ]);
+});
+
+test("a zone id has the same name in every arena that uses it (zoneName looks zones up by id alone)", () => {
+  const nameById = new Map<string, string>();
+  for (const zone of arenaDefinitions.flatMap((a) => a.zones)) {
+    const seen = nameById.get(zone.zoneId);
+    if (seen !== undefined) expect(zone.name, zone.zoneId).toBe(seen);
+    nameById.set(zone.zoneId, zone.name);
+  }
 });

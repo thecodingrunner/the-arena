@@ -409,4 +409,30 @@ describe("matchLoop", { timeout: 60_000 }, () => {
     expect(replayEvents).toEqual(events);
     expect(events).toContainEqual(expect.objectContaining({ type: "TributeDied" }));
   });
+  // Step 12: every real arena plays out with random agents, at the solo size and the largest size.
+  test.each(["glass-flats", "sector-nine", "verdance", "whiteout"])(
+    "%s: random matches at 8 and 24 tributes finish, close zones, and fire hazards",
+    async (arenaId) => {
+      for (const tributeCount of [8, 24]) {
+        for (let seed = 0; seed < 3; seed++) {
+          const state = createMatch({
+            matchId: "match-1",
+            arenaId,
+            seed,
+            tributes: makeCliTributes(tributeCount),
+          });
+          const { state: finalState, events } = await runMatch(
+            state,
+            makeRandomDecide(createRng(seed)),
+          );
+
+          expect(finalState.result).not.toBe(null);
+          expect(finalState.round).toBeLessThanOrEqual(MAX_ROUNDS);
+          expect(events.filter((e) => e.type === "MatchEnded")).toHaveLength(1);
+          expect(events.some((e) => e.type === "ZoneClosed")).toBe(true);
+          expect(events.some((e) => e.type === "HazardStruck")).toBe(true);
+        }
+      }
+    },
+  );
 });
