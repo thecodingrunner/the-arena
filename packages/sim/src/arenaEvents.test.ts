@@ -9,7 +9,11 @@ import {
 } from "./testFixtures";
 import { createMatch } from "./createMatch";
 import { resolveRound } from "./resolveRound";
-import type { GameState, RoundActions } from "@arena/shared";
+import {
+  arenaDefinitions,
+  type GameState,
+  type RoundActions,
+} from "@arena/shared";
 import { HAZARD_RESISTANCE_PER_POINT, MIN_HAZARD_DAMAGE } from "./rules";
 
 // Step 11: hazards and zone closures, at the end of each round.
@@ -353,6 +357,71 @@ describe("zone closures", () => {
       (e) => e.zoneId === "ridge",
     )!;
     expect(rockfall.seq).toBeLessThan(closed.seq);
+  });
+});
+
+// Grace period: no zone closes before the arena's closuresFrom round, whatever the ratio.
+// Uses Glass Flats (5 zones): 8 alive / 5 open = 1.6, below the threshold from round 1.
+// Reads closuresFrom from the data, so these tests survive step 14 tuning.
+describe("closuresFrom (grace period)", () => {
+  const glassFlats = arenaDefinitions.find((a) => a.arenaId === "glass-flats")!;
+  const from = glassFlats.closuresFrom;
+
+  function glassFlatsMatch(round: number): GameState {
+    const state = createMatch(
+      makeConfig({
+        arenaId: "glass-flats",
+        seed: 42,
+        tributes: makeTributes(8),
+      }),
+    );
+    state.round = round - 1; // the next resolveRound plays `round`
+    return state;
+  }
+
+  test("round 1, below the threshold: nothing closes", () => {
+    const before = glassFlatsMatch(1);
+    const { state, events } = resolveRound(before, allRest(before));
+
+    expect(filterEvents(events, "ZoneClosed")).toHaveLength(0);
+    expect(state.closedZoneIds).toEqual([]);
+  });
+
+  test("the round before closuresFrom, still below the threshold: nothing closes", () => {
+    const before = glassFlatsMatch(from - 1);
+    const { state, events } = resolveRound(before, allRest(before));
+
+    expect(filterEvents(events, "ZoneClosed")).toHaveLength(0);
+    expect(state.closedZoneIds).toEqual([]);
+  });
+
+  test("in the closuresFrom round: the first zone in closureOrder closes", () => {
+    const before = glassFlatsMatch(from);
+    const { state, events } = resolveRound(before, allRest(before));
+
+    const closed = filterEvents(events, "ZoneClosed");
+    expect(closed).toHaveLength(1);
+    expect(closed[0]!.zoneId).toBe(glassFlats.closureOrder[0]);
+    expect(state.closedZoneIds).toEqual([glassFlats.closureOrder[0]]);
+  });
+
+  test("the skipped rounds don't pile up: still only one closure in the closuresFrom round", () => {
+    const before = glassFlatsMatch(from);
+    for (let i = 2; i < 8; i++) markDead(before, i, from - 1); // 2 alive / 5 open: far below
+    const { state } = resolveRound(before, allRest(before));
+
+    expect(state.closedZoneIds).toHaveLength(1);
+  });
+
+  test("closuresFrom 1 (the test arena) can close in round 1", () => {
+    const placeholderEvents = arenaDefinitions.find(
+      (a) => a.arenaId === ARENA,
+    )!;
+    expect(placeholderEvents.closuresFrom).toBe(1);
+
+    const before = eventsMatch(3); // 3 alive / 4 open
+    const { events } = resolveRound(before, allRest(before));
+    expect(filterEvents(events, "ZoneClosed")).toHaveLength(1);
   });
 });
 

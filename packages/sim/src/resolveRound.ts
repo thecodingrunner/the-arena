@@ -1067,6 +1067,8 @@ function applyHazardDamage(
 function resolveClosures(ctx: Ctx, arena: ArenaDefinition) {
   const { copiedGameState, emitEvent, edges } = ctx;
 
+  if (copiedGameState.round < arena.closuresFrom) return;
+
   if (
     copiedGameState.tributes.filter((t) => t.alive).length /
       (copiedGameState.zones.length - copiedGameState.closedZoneIds.length) <

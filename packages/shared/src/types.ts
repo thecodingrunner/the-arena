@@ -109,6 +109,7 @@ export type ArenaDefinition = {
   // Empty means this arena has no closures (the original placeholder arena).
   closureOrder: ZoneId[];
   hazards: HazardDefinition[];
+  closuresFrom: number;
 };
 
 export type Alliance = {

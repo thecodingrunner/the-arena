@@ -56,6 +56,7 @@ export const arenaDefinitions: ArenaDefinition[] = [
     // No closures or hazards: the existing tests (and their exact event lists) rely on that.
     closureOrder: [],
     hazards: [],
+    closuresFrom: 1,
   },
   // TEST ARENA for step 11: the placeholder's graph plus a closing order and hazards, so arena
   // events can be tested on a known map. The four real arenas arrive in step 12.
@@ -123,6 +124,7 @@ export const arenaDefinitions: ArenaDefinition[] = [
         schedule: { every: 3, from: 3 },
       },
     ],
+    closuresFrom: 1,
   },
   // ---------------------------------------------------------------------------
   // The four real arenas (Phase 1 step 12). Starting values: step 14 tunes them.
@@ -181,6 +183,7 @@ export const arenaDefinitions: ArenaDefinition[] = [
         schedule: { every: 2, from: 2 },
       },
     ],
+    closuresFrom: 5,
   },
 
   // SECTOR NINE (city, 7 zones). Layout from the design boards: The Spire in the
@@ -234,6 +237,7 @@ export const arenaDefinitions: ArenaDefinition[] = [
         schedule: { every: 3, from: 3 },
       },
     ],
+    closuresFrom: 5,
   },
 
   // THE VERDANCE (jungle, 6 zones). Layout from the design boards: The Altar in the
@@ -284,6 +288,7 @@ export const arenaDefinitions: ArenaDefinition[] = [
         schedule: { every: 4, from: 3 },
       },
     ],
+    closuresFrom: 5,
   },
 
   // WHITEOUT (glacier, 9 zones). Layout from the design boards: The Beacon in the
@@ -341,6 +346,7 @@ export const arenaDefinitions: ArenaDefinition[] = [
         schedule: { every: 3, from: 3 },
       },
     ],
+    closuresFrom: 5,
   },
 ];
 

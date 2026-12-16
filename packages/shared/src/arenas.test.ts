@@ -99,6 +99,11 @@ describe.each(arenaDefinitions)("arena $arenaId", (arena) => {
     }
   });
 
+  test("closuresFrom is a whole round, 1 or later", () => {
+    expect(Number.isInteger(arena.closuresFrom)).toBe(true);
+    expect(arena.closuresFrom).toBeGreaterThanOrEqual(1);
+  });
+
   test("hazard ids are unique within the arena", () => {
     const ids = arena.hazards.map((h) => h.hazardId);
     expect(new Set(ids).size).toBe(ids.length);
@@ -126,6 +131,10 @@ describe.each(REAL_ARENAS)("real arena $arenaId", ({ arenaId, zoneCount }) => {
   test("exists, with the zone count from the brief", () => {
     expect(arena).toBeDefined();
     expect(arena.zones).toHaveLength(zoneCount);
+  });
+
+  test("has a grace period before the first closure (closuresFrom > 1)", () => {
+    expect(arena.closuresFrom).toBeGreaterThan(1);
   });
 
   test("has zone closures", () => {
