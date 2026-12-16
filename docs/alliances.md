@@ -76,3 +76,7 @@ The last one was added after a replay of 500 random matches found three alliance
 ## Open
 
 - **A failed betrayal you witnessed** (`targetGone` / `pinnedDown`): record it as a fact ("tried to betray")? Currently not recorded (`test.todo` in `facts.test.ts`)
+
+## Dead tributes' offers (2026-12-16)
+
+At the end of each round, after every death, a pending offer from a dead tribute fails with `proposerGone`, and an offer to a dead tribute fails with `targetGone`. The event is located in the living party's zone. So nobody is offered an alliance by the dead, and a dead tribute's offer is never later reported as `ignored` (found in the first narrated match: "Tribute 2's offer goes unanswered" a round after Tribute 2 died).

@@ -232,6 +232,20 @@ export function resolveRound(
     {} as Record<TributeId, number>,
   );
 
+  // Offers from or to a dead tribute fail now, in the round of the death (or the first round
+  // the offer is seen with a dead party). Nobody is offered an alliance by the dead in the next
+  // round, and the expiry below never reports a dead tribute's offer as "ignored".
+  // The location is the living party's zone: they're the one who can still see the event.
+  for (const proposal of [...copiedGameState.pendingProposals]) {
+    const proposer = tributes.find((t) => t.tributeId === proposal.proposerId)!;
+    const target = tributes.find((t) => t.tributeId === proposal.targetId)!;
+    if (!proposer.alive) {
+      failProposal(ctx, proposal, "proposerGone", target.position);
+    } else if (!target.alive) {
+      failProposal(ctx, proposal, "targetGone", proposer.position);
+    }
+  }
+
   // Remove ignored proposals
 
   for (const proposal of copiedGameState.pendingProposals) {

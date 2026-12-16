@@ -12,6 +12,7 @@ import {
 import { createMatch } from "./createMatch";
 import { damage, hitChance, proposalIdFor, resolveRound } from "./resolveRound";
 import {
+  MAX_HUNGER,
   weaponDefinitions,
   type GameState,
   type RoundActions,
@@ -2842,6 +2843,132 @@ describe("resolveRound", () => {
       }),
     );
     expect(after.pendingProposals.length).toBe(0);
+  });
+
+  // A dead tribute's offers fail in the round they die (proposerGone / targetGone), so nobody is
+  // offered an alliance by the dead, and the offer is never later reported as "ignored".
+  // Starving on 1 hp: the end-of-round hunger tick kills them after the actions resolve
+  // (as long as they don't rest, which heals).
+  function starving(state: GameState, index: number) {
+    state.tributes[index]!.hp = 1;
+    state.tributes[index]!.hunger = MAX_HUNGER;
+  }
+
+  test("a proposer who dies in the round they propose: the offer fails as proposerGone that round", () => {
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+    starving(before, 0);
+    const actions: RoundActions = {
+      t1: { type: "propose_alliance", tributeId: "t2" },
+      t2: { type: "rest" },
+      t3: { type: "rest" },
+    };
+
+    const { state: after, events } = resolveRound(before, actions);
+
+    expect(after.tributes[0]!.alive).toBe(false);
+    const failed = findEvent(events, "AllianceProposalFailed");
+    expect(failed).toMatchObject({
+      proposerId: "t1",
+      targetId: "t2",
+      reason: "proposerGone",
+      location: "centre",
+    });
+    expect(failed!.seq).toBeGreaterThan(findEvent(events, "TributeDied")!.seq);
+    expect(after.pendingProposals).toEqual([]);
+  });
+
+  test("...and the next round has no 'ignored' event for it", () => {
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+    starving(before, 0);
+    const { state: after1 } = resolveRound(before, {
+      t1: { type: "propose_alliance", tributeId: "t2" },
+      t2: { type: "rest" },
+      t3: { type: "rest" },
+    });
+
+    const { events } = resolveRound(after1, {
+      t2: { type: "rest" },
+      t3: { type: "rest" },
+    });
+
+    expect(filterEvents(events, "AllianceProposalFailed")).toHaveLength(0);
+  });
+
+  test("a target who dies in the round they're offered: the offer fails as targetGone, at the proposer's zone", () => {
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+    starving(before, 1);
+    const actions: RoundActions = {
+      t1: { type: "propose_alliance", tributeId: "t2" },
+      t2: { type: "hide" }, // not rest: resting would heal them past the hunger tick
+      t3: { type: "rest" },
+    };
+
+    const { state: after, events } = resolveRound(before, actions);
+
+    expect(after.tributes[1]!.alive).toBe(false);
+    expect(findEvent(events, "AllianceProposalFailed")).toMatchObject({
+      proposerId: "t1",
+      targetId: "t2",
+      reason: "targetGone",
+      location: "centre",
+    });
+    expect(after.pendingProposals).toEqual([]);
+  });
+
+  test("an offer from last round whose proposer dies this round fails as proposerGone, not ignored", () => {
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+    starving(before, 0);
+    before.pendingProposals = [
+      { proposalId: "p1", proposerId: "t1", targetId: "t2", round: before.round },
+    ];
+
+    const { events } = resolveRound(before, {
+      t1: { type: "hide" }, // not rest: resting would heal them past the hunger tick
+      t2: { type: "rest" },
+      t3: { type: "rest" },
+    });
+
+    const failed = filterEvents(events, "AllianceProposalFailed");
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatchObject({ proposalId: "p1", reason: "proposerGone" });
+  });
+
+  test("an offer from a proposer who was already dead fails as proposerGone at the end of the round", () => {
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+    markDead(before, 0, before.round);
+    before.pendingProposals = [
+      { proposalId: "p1", proposerId: "t1", targetId: "t2", round: before.round + 1 },
+    ];
+
+    const { state: after, events } = resolveRound(before, {
+      t2: { type: "rest" },
+      t3: { type: "rest" },
+    });
+
+    expect(findEvent(events, "AllianceProposalFailed")).toMatchObject({
+      proposalId: "p1",
+      reason: "proposerGone",
+    });
+    expect(after.pendingProposals).toEqual([]);
+  });
+
+  test("both alive: an offer made this round stays pending (no failure yet)", () => {
+    const before = createMatch(makeConfig());
+    placeAll(before, "centre");
+
+    const { state: after, events } = resolveRound(before, {
+      t1: { type: "propose_alliance", tributeId: "t2" },
+      t2: { type: "rest" },
+      t3: { type: "rest" },
+    });
+
+    expect(filterEvents(events, "AllianceProposalFailed")).toHaveLength(0);
+    expect(after.pendingProposals).toHaveLength(1);
   });
 
   test("with mutual proposals, an alliance is formed immediately in round N", () => {
