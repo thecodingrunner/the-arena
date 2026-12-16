@@ -12,3 +12,9 @@ Starvation still decides most matches (the food-economy point from before, now w
 - Rest (+10) exactly cancelled starvation (−10), so a starving tribute who rests forever never dies. `HUNGER_HEALTH_COST` raised to 15, with a rules test that it stays above `HEALTH_PER_REST`.
 - Food and water raised in every real arena, most in the final zone. No regrowth for now. Check endgame length in step 14 batch runs.
 - The narrator blamed hunger damage on "an unseen hand": `TributeHealthChanged` had no cause. It now carries `cause` (`HealthCause`).
+
+## 2026-12-16: second narrated Glass Flats run, 29 rounds
+- Lively until round 13, then rest and hide until starvation ended it. Causes: closures stalled (4 alive / 2 open = exactly the threshold, rounds 13–22); hiding ignored zone cover, so it worked in Ground Zero (cover 0); resting had no risk.
+- Changes: closure clock (`CLOSURE_INTERVAL` = 2), hiding uses cover (`COVER_NEUTRAL` = 2, `COVER_HIDING_BONUS` = 2 per point), rules text explains both.
+- Held back for step 14: resting leaves you exposed, a penalty for hiding twice in a row, final-zone hazard escalation.
+- Random agents, Glass Flats, seeds 1–8: average 18.1 → 16.6 rounds. Random agents don't hide on purpose, so the cover change mostly shows up with LLM agents.

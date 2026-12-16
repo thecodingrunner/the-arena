@@ -904,7 +904,7 @@ describe("resolveRound", () => {
   });
 
   test("a master hider is never found: victim stealth 10; attacker intelligence 1", () => {
-    // victim: 10 × 1.5 + d6 = 16–21; hunter: 1 + d6 = 2–7 → never overlap
+    // victim: 10 × 1.5 + (3 − COVER_NEUTRAL) × 2 (forest cover 3) + d6 = 18–23; hunter: 1 + d6 = 2–7 → never overlap
 
     const actions: RoundActions = {
       t1: { type: "hunt", targetId: "t2" },
@@ -1006,6 +1006,61 @@ describe("resolveRound", () => {
 
     expect(successfulAttacks).toBeGreaterThan(0);
     expect(successfulHides).toBeGreaterThan(0);
+  });
+
+  // Cover: hiding uses the zone's cover (COVER_NEUTRAL, COVER_HIDING_BONUS in rules.ts).
+  // Same seeds, same stats, only the zone's cover changes. Cover uses no randomness,
+  // so the rolls and the turn order are identical between the two runs.
+  function hideOutcome(seed: number, cover: number): "found" | "notFound" | "attackedFirst" {
+    const before = createMatch(makeConfig({ seed }));
+    before.zones.find((z) => z.zoneId === "forest")!.cover = cover;
+    before.tributes[1]!.stats.stealth = 4;
+    before.tributes[1]!.position = "forest";
+    before.tributes[0]!.stats.intelligence = 4;
+    before.tributes[0]!.position = "forest";
+
+    const { events } = resolveRound(before, {
+      t1: { type: "hunt", targetId: "t2" },
+      t2: { type: "hide" },
+      t3: { type: "rest" },
+    });
+
+    const hide = findEvent(events, "TributeHid", (e) => e.tributeId === "t2")!;
+    const attack = findEvent(events, "TributeAttacked", (e) => e.attackerId === "t1")!;
+    if (attack.seq < hide.seq) return "attackedFirst";
+    return attack.outcome === "notFound" ? "notFound" : "found";
+  }
+
+  test("cover helps the hider: a hider found in high cover is always found in no cover, and no cover finds them more often", () => {
+    let notFoundBare = 0;
+    let notFoundCovered = 0;
+    let compared = 0;
+
+    for (let seed = 0; seed < 40; seed++) {
+      const bare = hideOutcome(seed, 0);
+      const covered = hideOutcome(seed, 3);
+      if (bare === "attackedFirst") continue;
+      compared++;
+      if (covered === "found") expect(bare).toBe("found");
+      if (bare === "notFound") notFoundBare++;
+      if (covered === "notFound") notFoundCovered++;
+    }
+
+    expect(compared).toBeGreaterThan(10);
+    expect(notFoundBare).toBeLessThan(notFoundCovered);
+  });
+
+  test("in a zone with cover 0, an average hider (stealth 4) against an average hunter (intelligence 4) is usually found", () => {
+    // hider: 4 × 1.5 + (0 − 2) × 2 + d6 = 3–8; hunter: 4 + d6 = 5–10 → found unless the hider out-rolls by 3+
+    let found = 0;
+    let compared = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const outcome = hideOutcome(seed, 0);
+      if (outcome === "attackedFirst") continue;
+      compared++;
+      if (outcome === "found") found++;
+    }
+    expect(found / compared).toBeGreaterThan(0.6);
   });
 
   test("if the target does not hide, the attacker always spots the target", () => {

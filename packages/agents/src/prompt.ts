@@ -24,6 +24,8 @@ import {
 } from "@arena/shared";
 import { MAX_TAG_LENGTH, MAX_TAGS_PER_TRIBUTE } from "./convertTagUpdates";
 import {
+  CLOSURE_INTERVAL,
+  COVER_NEUTRAL,
   HEALTH_PER_REST,
   HUNGER_HEALTH_COST,
   HUNGER_PER_MOVE_COST,
@@ -63,6 +65,8 @@ The impact of each action:
 Resting gives +${HEALTH_PER_REST}hp.
 Foraging lowers hunger, food (-${HUNGER_VALUE.food} hunger) lowers more than water (-${HUNGER_VALUE.water} hunger), and foraging can fail. Food and water never regrow, and a zone with no food and no water left can't be foraged: foraging there always fails.
 Hiding makes you harder to spot, for this round only. It protects you from tributes who act after you.
+Hiding depends on your zone's cover: cover above ${COVER_NEUTRAL} helps you stay hidden, cover below ${COVER_NEUTRAL} makes you easier to find, and in a zone with cover 0 you will usually be found.
+Zones close as the match goes on. If your zone closes, you are forced into a neighbouring zone. Once closing starts, at least one zone closes every ${CLOSURE_INTERVAL} rounds, and sooner as tributes die. One final zone never closes, so everyone still alive ends up there together.
 Only tributes that were in the same zone at the start of the round can attack you, so if no tributes are listed under 'Tributes here', no one can attack you this round.
 Moving to another zone increases your hunger (+${HUNGER_PER_MOVE_COST} per move cost, reduced by your endurance stat) on top of the usual rise each round.
 

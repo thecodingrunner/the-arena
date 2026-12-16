@@ -2,6 +2,9 @@ import {
   arenaDefinitions,
   CHARISMA_BETRAYAL_FORESIGHT,
   HEALTH_PER_REST,
+  CLOSURE_INTERVAL,
+  COVER_HIDING_BONUS,
+  COVER_NEUTRAL,
   HUNGER_HEALTH_COST,
   HUNGER_PER_MOVE_COST,
   HUNGER_TICK,
@@ -915,8 +918,11 @@ function resolveAttack(
   }
 
   if (target.hiding === true) {
+    const cover = ctx.zones.find((z) => z.zoneId === target.position)!.cover; // safe: a position is always a real zone
     const spotted =
-      target.stats.stealth * HIDING_BONUS + rng.int(1, SPOTTING_DIE) <=
+      target.stats.stealth * HIDING_BONUS +
+        (cover - COVER_NEUTRAL) * COVER_HIDING_BONUS +
+        rng.int(1, SPOTTING_DIE) <=
       attacker.stats.intelligence + rng.int(1, SPOTTING_DIE);
 
     if (!spotted) {
@@ -1087,11 +1093,15 @@ function resolveClosures(ctx: Ctx, arena: ArenaDefinition) {
 
   if (copiedGameState.round < arena.closuresFrom) return;
 
-  if (
+  const crowding =
     copiedGameState.tributes.filter((t) => t.alive).length /
-      (copiedGameState.zones.length - copiedGameState.closedZoneIds.length) <
-    CLOSURE_THRESHOLD
-  ) {
+    (copiedGameState.zones.length - copiedGameState.closedZoneIds.length);
+  const sparse = crowding < CLOSURE_THRESHOLD;
+  const overdue =
+    copiedGameState.closedZoneIds.length <
+    Math.floor((copiedGameState.round - arena.closuresFrom) / CLOSURE_INTERVAL);
+
+  if (sparse || overdue) {
     const next = arena.closureOrder.find(
       (z) => !copiedGameState.closedZoneIds.includes(z),
     );

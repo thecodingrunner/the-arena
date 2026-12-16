@@ -11,6 +11,7 @@ import { createMatch } from "./createMatch";
 import { resolveRound } from "./resolveRound";
 import {
   arenaDefinitions,
+  CLOSURE_INTERVAL,
   type GameState,
   type RoundActions,
 } from "@arena/shared";
@@ -423,6 +424,72 @@ describe("closuresFrom (grace period)", () => {
     const before = eventsMatch(3); // 3 alive / 4 open
     const { events } = resolveRound(before, allRest(before));
     expect(filterEvents(events, "ZoneClosed")).toHaveLength(1);
+  });
+});
+
+// Closure timer: closures can't fall behind the clock. By round closuresFrom + k * CLOSURE_INTERVAL
+// at least k zones have closed, even when the arena is still crowded.
+// Uses Glass Flats with 24 tributes: 24 / 5 open = 4.8, far above the crowding threshold,
+// so any closure here comes from the timer.
+describe("closure timer (CLOSURE_INTERVAL)", () => {
+  const glassFlats = arenaDefinitions.find((a) => a.arenaId === "glass-flats")!;
+  const from = glassFlats.closuresFrom;
+
+  function crowdedMatch(round: number, closed: number): GameState {
+    const state = createMatch(
+      makeConfig({ arenaId: "glass-flats", seed: 42, tributes: makeTributes(24) }),
+    );
+    state.round = round - 1; // the next resolveRound plays `round`
+    state.closedZoneIds = glassFlats.closureOrder.slice(0, closed);
+    const open = glassFlats.closureOrder.at(-1)!;
+    for (const t of state.tributes) {
+      if (state.closedZoneIds.includes(t.position)) t.position = open;
+    }
+    return state;
+  }
+
+  test("crowded, in the closuresFrom round: nothing closes yet", () => {
+    const before = crowdedMatch(from, 0);
+    const { events } = resolveRound(before, allRest(before));
+    expect(filterEvents(events, "ZoneClosed")).toHaveLength(0);
+  });
+
+  test("crowded, one round before the first deadline: nothing closes", () => {
+    const before = crowdedMatch(from + CLOSURE_INTERVAL - 1, 0);
+    const { events } = resolveRound(before, allRest(before));
+    expect(filterEvents(events, "ZoneClosed")).toHaveLength(0);
+  });
+
+  test("crowded, at the first deadline with nothing closed: the first zone closes", () => {
+    const before = crowdedMatch(from + CLOSURE_INTERVAL, 0);
+    const { state, events } = resolveRound(before, allRest(before));
+
+    const closed = filterEvents(events, "ZoneClosed");
+    expect(closed).toHaveLength(1);
+    expect(closed[0]!.zoneId).toBe(glassFlats.closureOrder[0]);
+    expect(state.closedZoneIds).toEqual([glassFlats.closureOrder[0]]);
+  });
+
+  test("crowded, at the second deadline with one closed: the second zone closes", () => {
+    const before = crowdedMatch(from + 2 * CLOSURE_INTERVAL, 1);
+    const { state } = resolveRound(before, allRest(before));
+    expect(state.closedZoneIds).toEqual(glassFlats.closureOrder.slice(0, 2));
+  });
+
+  test("crowded, already caught up (two closed at the second deadline): nothing closes", () => {
+    const before = crowdedMatch(from + 2 * CLOSURE_INTERVAL, 2);
+    const { events } = resolveRound(before, allRest(before));
+    expect(filterEvents(events, "ZoneClosed")).toHaveLength(0);
+  });
+
+  test("a crowded match of resters still closes every zone but the final one on schedule", () => {
+    let state = crowdedMatch(from, 0);
+    const closable = glassFlats.closureOrder.length - 1;
+    const lastDeadline = from + closable * CLOSURE_INTERVAL;
+    while (state.round < lastDeadline) {
+      state = resolveRound(state, allRest(state)).state;
+    }
+    expect(state.closedZoneIds).toEqual(glassFlats.closureOrder.slice(0, closable));
   });
 });
 

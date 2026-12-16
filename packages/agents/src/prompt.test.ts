@@ -11,6 +11,8 @@ import {
   weaponSection,
 } from "./prompt";
 import {
+  CLOSURE_INTERVAL,
+  COVER_NEUTRAL,
   HEALTH_PER_REST,
   SURPRISE_HIT_BONUS,
   weaponDefinitions,
@@ -173,6 +175,28 @@ describe("prompt", () => {
     });
 
     expect(prompt).toContain(`Resting gives +${HEALTH_PER_REST}hp`);
+  });
+
+  test("rules say hiding depends on cover, using COVER_NEUTRAL", () => {
+    const prompt = buildSystemPrompt({
+      name: "tributeOne",
+      personality: "Cautious and observant.",
+      stats: { strength: 5, agility: 5, charisma: 5, endurance: 5, intelligence: 5, stealth: 5 },
+    });
+    expect(prompt).toContain("Hiding depends on your zone's cover");
+    expect(prompt).toContain(`cover above ${COVER_NEUTRAL} helps you stay hidden`);
+    expect(prompt).toContain("in a zone with cover 0 you will usually be found");
+  });
+
+  test("rules explain closures and the closure clock, using CLOSURE_INTERVAL", () => {
+    const prompt = buildSystemPrompt({
+      name: "tributeOne",
+      personality: "Cautious and observant.",
+      stats: { strength: 5, agility: 5, charisma: 5, endurance: 5, intelligence: 5, stealth: 5 },
+    });
+    expect(prompt).toContain("If your zone closes, you are forced into a neighbouring zone");
+    expect(prompt).toContain(`at least one zone closes every ${CLOSURE_INTERVAL} rounds`);
+    expect(prompt).toContain("One final zone never closes");
   });
 
   test("rules say food never regrows and an empty zone can't be foraged", () => {
