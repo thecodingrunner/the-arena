@@ -42,7 +42,7 @@ export function makePerception(
     zone: { zoneId: "forest", food: 3, water: 1, cover: 2 },
     adjacentZoneIds: ["centre", "ridge"],
     visibleTributes: [
-      { tributeId: "t2", name: "Tribute Two", hidLastRound: false, allyId: null },
+      { tributeId: "t2", name: "Tribute Two", hidLastRound: false, allyId: null, condition: "healthy" },
     ],
     pendingOffers: [],
     ...overrides,

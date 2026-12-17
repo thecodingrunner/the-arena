@@ -31,7 +31,10 @@ import {
   HUNGER_PER_MOVE_COST,
   HUNGER_TICK,
   HUNGER_VALUE,
+  BADLY_HURT_AT_HP,
+  KILL_SPOILS_HUNGER,
   MAX_LINE_LENGTH,
+  WOUNDED_AT_HP,
   SURPRISE_HIT_BONUS,
 } from "@arena/shared/src/rules";
 import { actionTarget, legalActions } from "./legalActions";
@@ -66,6 +69,8 @@ Resting gives +${HEALTH_PER_REST}hp.
 Foraging lowers hunger, food (-${HUNGER_VALUE.food} hunger) lowers more than water (-${HUNGER_VALUE.water} hunger), and foraging can fail. Food and water never regrow, and a zone with no food and no water left can't be foraged: foraging there always fails.
 Hiding makes you harder to spot, for this round only. It protects you from tributes who act after you.
 Hiding depends on your zone's cover: cover above ${COVER_NEUTRAL} helps you stay hidden, cover below ${COVER_NEUTRAL} makes you easier to find, and in a zone with cover 0 you will usually be found.
+You can't see other tributes' exact hp, only how they look: healthy (above ${WOUNDED_AT_HP}hp), wounded (${BADLY_HURT_AT_HP + 1}-${WOUNDED_AT_HP}hp) or badly hurt (${BADLY_HURT_AT_HP}hp or less).
+Killing a tribute lets you take their supplies: -${KILL_SPOILS_HUNGER} hunger, as well as their weapons.
 Zones close as the match goes on. If your zone closes, you are forced into a neighbouring zone. Once closing starts, at least one zone closes every ${CLOSURE_INTERVAL} rounds, and sooner as tributes die. One final zone never closes, so everyone still alive ends up there together.
 Only tributes that were in the same zone at the start of the round can attack you, so if no tributes are listed under 'Tributes here', no one can attack you this round.
 Moving to another zone increases your hunger (+${HUNGER_PER_MOVE_COST} per move cost, reduced by your endurance stat) on top of the usual rise each round.
@@ -145,7 +150,7 @@ You now: hp ${hp}/${MAX_HP} · hunger ${hunger}/${MAX_HUNGER} (higher is worse)$
 Your ally: ${perception.self.allyId !== null ? `${names[perception.self.allyId]} (${perception.self.allyId})` : "none"}
 Your zone: ${zoneLabel(zoneId)} · food ${food} · water ${water} · cover ${cover}
 Tributes here:
-${listNewlineOrNone(visibleTributes.map((t) => `${t.name} (${t.tributeId})${t.hidLastRound ? ", hid last round" : ""}${t.allyId !== null ? `, allied with ${label(t.allyId, names, perception.self.tributeId)}` : ""}`))}
+${listNewlineOrNone(visibleTributes.map((t) => `${t.name} (${t.tributeId}), ${t.condition}${t.hidLastRound ? ", hid last round" : ""}${t.allyId !== null ? `, allied with ${label(t.allyId, names, perception.self.tributeId)}` : ""}`))}
 
 You can do this round:
 ${printLegalActions(legalActions(perception))}

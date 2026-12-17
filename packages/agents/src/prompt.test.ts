@@ -11,9 +11,12 @@ import {
   weaponSection,
 } from "./prompt";
 import {
+  BADLY_HURT_AT_HP,
   CLOSURE_INTERVAL,
   COVER_NEUTRAL,
   HEALTH_PER_REST,
+  KILL_SPOILS_HUNGER,
+  WOUNDED_AT_HP,
   SURPRISE_HIT_BONUS,
   weaponDefinitions,
   type AllianceBetrayed,
@@ -197,6 +200,17 @@ describe("prompt", () => {
     expect(prompt).toContain("If your zone closes, you are forced into a neighbouring zone");
     expect(prompt).toContain(`at least one zone closes every ${CLOSURE_INTERVAL} rounds`);
     expect(prompt).toContain("One final zone never closes");
+  });
+
+  test("rules explain conditions and spoils, using the constants", () => {
+    const prompt = buildSystemPrompt({
+      name: "tributeOne",
+      personality: "Cautious and observant.",
+      stats: { strength: 5, agility: 5, charisma: 5, endurance: 5, intelligence: 5, stealth: 5 },
+    });
+    expect(prompt).toContain(`healthy (above ${WOUNDED_AT_HP}hp)`);
+    expect(prompt).toContain(`badly hurt (${BADLY_HURT_AT_HP}hp or less)`);
+    expect(prompt).toContain(`Killing a tribute lets you take their supplies: -${KILL_SPOILS_HUNGER} hunger`);
   });
 
   test("rules say food never regrows and an empty zone can't be foraged", () => {
@@ -1065,12 +1079,14 @@ describe("prompt", () => {
           tributeId: "t2",
           name: "Mara",
           hidLastRound: true,
+          condition: "healthy",
           allyId: null,
         },
         {
           tributeId: "t4",
           name: "Kathryn",
           hidLastRound: false,
+          condition: "healthy",
           allyId: null,
         },
       ],
@@ -1080,9 +1096,19 @@ describe("prompt", () => {
     const names: Record<TributeId, string> = {};
 
     const userMessage = buildUserMessage(perception, memory, tags, names);
-    expect(userMessage).toContain("Mara (t2), hid last round\n");
-    expect(userMessage).not.toContain("Kathryn (t4), hid last round\n");
+    expect(userMessage).toContain("Mara (t2), healthy, hid last round\n");
+    expect(userMessage).not.toContain("Kathryn (t4), healthy, hid last round\n");
     expect(userMessage).not.toContain("false");
+  });
+
+  test("visible tributes show their condition: 'Mara (t2), badly hurt'", () => {
+    const perception = makePerception({
+      visibleTributes: [
+        { tributeId: "t2", name: "Mara", hidLastRound: false, condition: "badly hurt", allyId: null },
+      ],
+    });
+    const userMessage = buildUserMessage(perception, { recent: [], facts: {} }, {}, {});
+    expect(userMessage).toContain("Mara (t2), badly hurt\n");
   });
 
   test("the hunt line lists ids, which are what the model must reply with", () => {
@@ -1092,12 +1118,14 @@ describe("prompt", () => {
           tributeId: "t2",
           name: "Mara",
           hidLastRound: true,
+          condition: "healthy",
           allyId: null,
         },
         {
           tributeId: "t4",
           name: "Kathryn",
           hidLastRound: false,
+          condition: "healthy",
           allyId: null,
         },
       ],
@@ -1182,6 +1210,7 @@ describe("prompt", () => {
         tributeId,
         name: names[tributeId as keyof typeof names],
         hidLastRound: false,
+        condition: "healthy" as const,
         allyId,
       };
     }
@@ -1209,24 +1238,24 @@ describe("prompt", () => {
       );
     });
 
-    test("a visible tribute allied with someone else shows who: 'Mara (t2), allied with Kathryn (t4)'", () => {
+    test("a visible tribute allied with someone else shows who: 'Mara (t2), healthy, allied with Kathryn (t4)'", () => {
       const perception = makePerception({
         visibleTributes: [visible("t2", "t4")],
       });
 
       expect(buildUserMessage(perception, memory, tags, names)).toContain(
-        "Mara (t2), allied with Kathryn (t4)",
+        "Mara (t2), healthy, allied with Kathryn (t4)",
       );
     });
 
-    test("a visible tribute allied with you says so: 'Mara (t2), allied with you'", () => {
+    test("a visible tribute allied with you says so: 'Mara (t2), healthy, allied with you'", () => {
       const perception = makePerception({
         self: selfWithAlly("t2"),
         visibleTributes: [visible("t2", "t1")],
       });
 
       expect(buildUserMessage(perception, memory, tags, names)).toContain(
-        "Mara (t2), allied with you",
+        "Mara (t2), healthy, allied with you",
       );
     });
 

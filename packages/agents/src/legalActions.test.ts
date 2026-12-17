@@ -14,6 +14,7 @@ function visible(tributeId: string, allyId: string | null = null) {
     tributeId,
     name: `Tribute ${tributeId}`,
     hidLastRound: false,
+    condition: "healthy" as const,
     allyId,
   };
 }

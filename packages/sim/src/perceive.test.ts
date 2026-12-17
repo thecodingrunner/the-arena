@@ -268,4 +268,18 @@ describe("perceive", () => {
 
     expect(perceive(before, "t1").adjacentZoneIds).toEqual(["centre"]);
   });
+
+  test("a visible tribute shows a rough condition from their hp, never the exact hp", () => {
+    const before = createMatch(makeConfig({ seed: 1 }));
+    for (const t of before.tributes) t.position = "forest";
+    before.tributes[1]!.hp = 90;
+    before.tributes[2]!.hp = 12;
+
+    const perception = perceive(before, "t1");
+    const byId = Object.fromEntries(perception.visibleTributes.map((t) => [t.tributeId, t]));
+
+    expect(byId["t2"]!.condition).toBe("healthy");
+    expect(byId["t3"]!.condition).toBe("badly hurt");
+    expect(byId["t2"]).not.toHaveProperty("hp");
+  });
 });

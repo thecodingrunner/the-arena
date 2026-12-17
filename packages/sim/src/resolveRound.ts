@@ -6,6 +6,7 @@ import {
   COVER_HIDING_BONUS,
   COVER_NEUTRAL,
   HUNGER_HEALTH_COST,
+  KILL_SPOILS_HUNGER,
   HUNGER_PER_MOVE_COST,
   HUNGER_TICK,
   HUNGER_VALUE,
@@ -994,6 +995,19 @@ function resolveAttack(
           type: "TributeGainedItem",
           tributeId: attacker.tributeId,
           item: weapon,
+          location: attacker.position,
+        });
+      }
+
+      // Spoils: the killer takes the victim's supplies.
+      const spoils = feed(attacker, KILL_SPOILS_HUNGER);
+      if (spoils.delta < 0) {
+        attacker.hunger = spoils.hunger;
+        emitEvent({
+          type: "TributeHungerChanged",
+          tributeId: attacker.tributeId,
+          delta: spoils.delta,
+          hunger: attacker.hunger,
           location: attacker.position,
         });
       }

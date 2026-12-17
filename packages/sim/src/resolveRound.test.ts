@@ -14,6 +14,7 @@ import { damage, hitChance, proposalIdFor, resolveRound } from "./resolveRound";
 import {
   HEALTH_PER_REST,
   HUNGER_HEALTH_COST,
+  KILL_SPOILS_HUNGER,
   MAX_HUNGER,
   weaponDefinitions,
   type GameState,
@@ -3556,5 +3557,65 @@ describe("resolveRound", () => {
         reason: "targetAllied",
       }),
     );
+  });
+
+  // Spoils (KILL_SPOILS_HUNGER): a kill lowers the killer's hunger.
+  describe("spoils", () => {
+    // t1 (strong, accurate, bare hands) attacks t2 on 1 hp in the same zone until a seed lands the kill.
+    function killRound(killerHunger: number) {
+      const actions: RoundActions = {
+        t1: { type: "hunt", targetId: "t2" },
+        t2: { type: "rest" },
+        t3: { type: "rest" },
+      };
+      for (let seed = 0; seed < 40; seed++) {
+        const before = createMatch(makeConfig({ seed }));
+        before.tributes[0]!.position = "forest";
+        before.tributes[1]!.position = "forest";
+        before.tributes[0]!.stats.agility = 10;
+        before.tributes[0]!.stats.strength = 10;
+        before.tributes[0]!.hunger = killerHunger;
+        before.tributes[1]!.stats.agility = 1;
+        before.tributes[1]!.hp = 1;
+        const { state, events } = resolveRound(before, actions);
+        const died = findEvent(events, "TributeDied", (e) => e.victimId === "t2");
+        if (died) return { before, state, events, died };
+      }
+      throw new Error("no seed produced a kill");
+    }
+
+    test("a kill lowers the killer's hunger by KILL_SPOILS_HUNGER, emitted after TributeDied", () => {
+      const { state, events, died } = killRound(70);
+
+      const spoils = findEvent(
+        events,
+        "TributeHungerChanged",
+        (e) => e.tributeId === "t1" && e.seq > died.seq && e.delta < 0,
+      );
+      expect(spoils).toMatchObject({ delta: -KILL_SPOILS_HUNGER, hunger: 70 - KILL_SPOILS_HUNGER });
+      // the end-of-round hunger tick still applies afterwards, but the killer ends the round less hungry
+      expect(state.tributes[0]!.hunger).toBeGreaterThan(70 - KILL_SPOILS_HUNGER);
+      expect(state.tributes[0]!.hunger).toBeLessThan(70);
+    });
+
+    test("spoils can't push hunger below 0", () => {
+      const { events, died } = killRound(10);
+      const spoils = findEvent(
+        events,
+        "TributeHungerChanged",
+        (e) => e.tributeId === "t1" && e.seq > died.seq && e.delta < 0,
+      );
+      expect(spoils).toMatchObject({ delta: -10, hunger: 0 });
+    });
+
+    test("a killer who isn't hungry gets no spoils event", () => {
+      const { events, died } = killRound(0);
+      const spoils = findEvent(
+        events,
+        "TributeHungerChanged",
+        (e) => e.tributeId === "t1" && e.seq > died.seq && e.delta < 0,
+      );
+      expect(spoils).toBeUndefined();
+    });
   });
 });

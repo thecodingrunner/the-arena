@@ -28,6 +28,7 @@ import {
 import { runMatch } from "./matchLoop";
 import { narrateAlongside } from "./narration";
 import { makeCliTributes } from "./cliTributes";
+import { fallbackReport } from "./fallbackReport";
 import { parseGiftFlags } from "./cliGifts";
 
 // 1. Parse flags. parseArgs reads process.argv and returns every value as a string
@@ -133,6 +134,7 @@ function printDecisionSummary(decisions: Record<TributeId, AgentDecision>[]): vo
 Decisions: ${total} over ${decisions.length} rounds`);
   console.log("Sources:", sources);
   console.log(`Fallback rate: ${rate}%`, fallbackReasons);
+  for (const line of fallbackReport(decisions)) console.log(`  ${line}`);
   console.log("Actions:", actionTypes);
 }
 

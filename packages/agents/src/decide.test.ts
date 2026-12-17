@@ -16,6 +16,7 @@ import {
   replyWith,
 } from "./testFixtures";
 import { fallbackAction } from "./fallback";
+import { legalActions } from "./legalActions";
 import type { CallModel } from "./modelResult";
 
 describe("decide", () => {
@@ -69,7 +70,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("illegal move -> fallback action with reason 'illegalMove' with no line or tagUpdates", async () => {
@@ -95,7 +96,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("line is too long -> same response with line truncated", async () => {
@@ -291,6 +292,7 @@ describe("decide", () => {
           tributeId: "t2",
           name: "Tribute Two",
           hidLastRound: false,
+          condition: "healthy",
           allyId: "t3",
         },
       ],
@@ -306,7 +308,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("proposing while you already have an ally -> illegalProposal", async () => {
@@ -337,7 +339,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("proposing to someone who isn't visible -> illegalProposal", async () => {
@@ -365,7 +367,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("accepting from someone with no offer waiting for you -> illegalAccept", async () => {
@@ -391,7 +393,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("accepting when you already have an alliance -> illegalAccept", async () => {
@@ -412,6 +414,7 @@ describe("decide", () => {
           tributeId: "t2",
           name: "Tribute 2",
           hidLastRound: false,
+          condition: "healthy",
           allyId: null
         }
       ],
@@ -432,7 +435,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("betraying someone who isn't your ally -> illegalBetray", async () => {
@@ -453,6 +456,7 @@ describe("decide", () => {
           tributeId: "t2",
           name: "Tribute Two",
           hidLastRound: false,
+          condition: "healthy",
           allyId: null,
         },
       ],
@@ -468,7 +472,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("betraying someone who is your ally but isn't visible -> illegalBetray", async () => {
@@ -501,7 +505,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("hunting your ally -> illegalHunt", async () => {
@@ -521,6 +525,7 @@ describe("decide", () => {
           tributeId: "t2",
           name: "Tribute Two",
           hidLastRound: false,
+          condition: "healthy",
           allyId: "t1",
         },
       ],
@@ -540,7 +545,7 @@ describe("decide", () => {
       tagUpdates: {},
     };
 
-    expect(decision).toEqual(expected);
+    expect(decision).toMatchObject(expected);
   });
 
   test("a valid accept passes through with source 'llm'", async () => {
@@ -561,6 +566,7 @@ describe("decide", () => {
           tributeId: "t2",
           name: "Tribute Two",
           hidLastRound: false,
+          condition: "healthy",
           allyId: null,
         },
       ],
@@ -597,6 +603,7 @@ describe("decide", () => {
           tributeId: "t2",
           name: "Tribute Two",
           hidLastRound: false,
+          condition: "healthy",
           allyId: null,
         },
       ],
@@ -636,6 +643,7 @@ describe("decide", () => {
           tributeId: "t2",
           name: "Tribute Two",
           hidLastRound: false,
+          condition: "healthy",
           allyId: "t1",
         },
       ],
@@ -651,5 +659,30 @@ describe("decide", () => {
     };
 
     expect(decision).toEqual(expected);
+  });
+
+  test("an illegal action records what the model tried and what was legal (debugging only)", async () => {
+    const callModel: CallModel = async () =>
+      replyWith({ action: { type: "move_to", zoneId: "somewhere" } });
+    const decide = makeDecide(callModel, tributes, names);
+    const perception = makePerception();
+
+    const decision = await decide(perception, memory, tags);
+
+    expect(decision.source).toBe("fallback");
+    if (decision.source !== "fallback") return;
+    expect(decision.rejected).toEqual({
+      action: { type: "move_to", zoneId: "somewhere" },
+      legal: legalActions(perception),
+    });
+  });
+
+  test("a model failure (schema gate) has no rejected action", async () => {
+    const callModel: CallModel = async () => ({ kind: "failure", reason: "invalidOutput" });
+    const decide = makeDecide(callModel, tributes, names);
+
+    const decision = await decide(makePerception(), memory, tags);
+
+    expect(decision).not.toHaveProperty("rejected");
   });
 });

@@ -18,3 +18,9 @@ Starvation still decides most matches (the food-economy point from before, now w
 - Changes: closure clock (`CLOSURE_INTERVAL` = 2), hiding uses cover (`COVER_NEUTRAL` = 2, `COVER_HIDING_BONUS` = 2 per point), rules text explains both.
 - Held back for step 14: resting leaves you exposed, a penalty for hiding twice in a row, final-zone hazard escalation.
 - Random agents, Glass Flats, seeds 1–8: average 18.1 → 16.6 rounds. Random agents don't hide on purpose, so the cover change mostly shows up with LLM agents.
+
+## 2026-12-16: third narrated Glass Flats run, 25 rounds
+- Closure clock worked (Wreck Yard closed round 13, not 22). The endgame was still passive: 4 tributes in Ground Zero for 12 rounds, one attack. Waiting was the best strategy (whoever has the most hp wins by resting), and tributes couldn't see that a rival was nearly dead.
+- Changes: G, visible tributes show a rough condition (healthy > 60 hp, wounded 31–60, badly hurt ≤ 30; `conditionOf` in shared rules); H, spoils: a kill lowers the killer's hunger by `KILL_SPOILS_HUNGER` (30, one food forage). Both are in the rules text.
+- Tooling: fallback decisions for illegal actions now carry `rejected { action, legal }`, and the CLI prints one line per fallback.
+- Random agents, Glass Flats, seeds 1–8: average 16.6 → 19.3 rounds. Spoils keep killers fed, and random agents starve a lot, so the count went up. Random agents don't choose targets by condition, so the real test is an LLM run.

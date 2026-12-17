@@ -3,6 +3,9 @@
 import type { GAME_GATE_REASONS, MODEL_FAILURE_REASONS } from "./reasons";
 
 export type PlayerId = string;
+
+// Another tribute's hp as seen from the outside (conditionOf in rules.ts).
+export type Condition = "healthy" | "wounded" | "badly hurt";
 export type TributeId = string;
 export type ZoneId = string;
 export type MatchId = string;
@@ -409,6 +412,7 @@ export type Perception = {
     name: string;
     hidLastRound: boolean;
     allyId: TributeId | null;
+    condition: Condition; // rough hp from the outside (conditionOf in rules.ts); exact hp stays private
   }[]; // same zone, alive, hidLastRound → valid hunt targets
   pendingOffers: TributeId[];
   // later (step 9): recent events this tribute witnessed, memory, relationship tags
@@ -477,6 +481,9 @@ export type AgentDecision =
       action: Action;
       line: string;
       tagUpdates: Record<TributeId, Tags>;
+      // For an illegal action (game gate): what the model tried and what it could have done.
+      // Debugging only: never read by sim.
+      rejected?: { action: Action; legal: Action[] };
     }
   | {
       source: "random";

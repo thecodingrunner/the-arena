@@ -1,5 +1,6 @@
 import {
   arenaDefinitions,
+  conditionOf,
   type GameState,
   type Perception,
   type TributeId,
@@ -34,6 +35,7 @@ export function perceive(state: GameState, tributeId: TributeId): Perception {
       name: t.name,
       hidLastRound: t.hiding,
       allyId: allyOf(state, t.tributeId),
+      condition: conditionOf(t.hp),
     };
   });
 

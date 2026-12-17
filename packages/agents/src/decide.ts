@@ -25,12 +25,16 @@ export function makeDecide(
   tags: Record<TributeId, Tags>,
 ) => Promise<AgentDecision> {
   return async (perception, memory, tags) => {
-    const fallback = (reason: FallbackReason): AgentDecision => ({
+    const fallback = (
+      reason: FallbackReason,
+      rejected?: { action: Action; legal: Action[] },
+    ): AgentDecision => ({
       source: "fallback",
       reason: reason,
       action: fallbackAction(perception),
       line: "",
       tagUpdates: {},
+      ...(rejected ? { rejected } : {}),
     });
 
     const tribute = tributes.find(
@@ -55,17 +59,18 @@ export function makeDecide(
     const legal: Action[] = legalActions(perception);
 
     if (!legal.some((a) => actionKey(a) === actionKey(action))) {
+      const rejected = { action, legal };
       switch (action.type) {
         case "hunt":
-          return fallback("illegalHunt");
+          return fallback("illegalHunt", rejected);
         case "move_to":
-          return fallback("illegalMove");
+          return fallback("illegalMove", rejected);
         case "propose_alliance":
-          return fallback("illegalProposal");
+          return fallback("illegalProposal", rejected);
         case "betray":
-          return fallback("illegalBetray");
+          return fallback("illegalBetray", rejected);
         case "accept_alliance":
-          return fallback("illegalAccept");
+          return fallback("illegalAccept", rejected);
         case "forage":
         case "rest":
         case "hide":
