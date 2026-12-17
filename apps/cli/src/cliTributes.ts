@@ -13,13 +13,15 @@ export function makeCliTributes(n: number): TributeConfig[] {
     "Hollow Pines",
   ];
   // Varied so a real LLM match shows different behaviour. The random agent ignores them.
+  // Two are cooperative (t3, t6): an all-loner cast barely proposed alliances, which says more
+  // about the test data than the game (step 14, docs/playtesting.md).
   const personalities = [
     "Cautious and observant. Avoids fights unless cornered.",
     "Bold and aggressive. Hunts anyone who looks weak.",
-    "Practical and steady. Keeps fed and healthy before anything else.",
+    "Charming dealmaker. Seeks an ally early and keeps promises until the end is near.",
     "Paranoid. Trusts no one and stays hidden whenever others are near.",
     "Opportunistic. Waits for others to weaken each other, then strikes.",
-    "Restless explorer. Keeps moving to find food and an advantage.",
+    "Loyal. Wants a partner to survive with, and won't betray first.",
     "Calm strategist. Weighs risks and picks fights only when the odds are good.",
     "Reckless and proud. Never backs down from a challenge.",
   ];

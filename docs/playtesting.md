@@ -89,3 +89,16 @@ Same 12 seeds as the first Claude batch. Saved in `playtests/claude-12-step3.jso
 - Draws went from 6 of 12 to 0 of 12. Matches got 0.3–2.4 rounds longer. Attacks now cause most deaths (38–67%).
 - Kept at 3. The brief's match-length target was changed to about 18–26 rounds (5–8 minutes) at the same time.
 - Still to watch: Whiteout is the longest (about 26 rounds, with sudden death from about round 21), alliances are rare (0.7–1.7 formed per match, no betrayals), and hiding is the most common action in three of the four arenas.
+
+### Test cast: two cooperative personalities (2026-12-17)
+t3 became "Charming dealmaker" and t6 "Loyal" (`apps/cli/src/cliTributes.ts`). Same 12 seeds, step 3. Saved in `playtests/claude-12-coop.json`.
+
+| Arena | Proposed / match | Formed / match | Betrayals (3 matches) | Rounds | Draws |
+|---|---|---|---|---|---|
+| Glass Flats | 2.0 → 5.0 | 1.0 → 2.7 | 0 → 3 | 18.3 → 19.7 | 0 → 2 of 3 |
+| Sector Nine | 3.0 → 3.3 | 1.3 → 3.0 | 0 → 0 | 23.7 → 24.7 | 0 → 2 of 3 |
+| The Verdance | 1.0 → 4.3 | 0.7 → 3.0 | 0 → 1 | 22.0 → 22.3 | 0 → 1 of 3 |
+| Whiteout | 1.7 → 12.7 | 1.7 → 4.0 | 0 → 1 | 25.7 → 26.7 | 0 → 0 of 3 |
+
+- Alliances formed went up 2–4×, and betrayals went from 0 to 5. The mechanics were fine; the all-loner cast was the problem.
+- Side effects: resting rose (17–19% → 23–35% of actions) and hunting fell. Draws came back (0 → 5 of 12) and sudden death caused more deaths again (up to 30%). Pairs guarding each other survive longer and reach sudden death together.

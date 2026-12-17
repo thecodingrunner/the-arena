@@ -1,0 +1,59 @@
+
+== glass-flats × 8: 3 matches
+   rounds: mean 19.7, median 20, min 18, max 21
+   endings: draw 67% · lastStanding 33% (tiebreak rules: lastToDie 100%)
+   first death: round 7.0 on average
+   sudden death: reached in 100% of matches, from round 14.0, lasting 6.7 rounds
+   deaths: attack 52% · hazard: sudden death 30% · hunger 13% · hazard: midday heat 4%
+   meeting: 79% of tribute-rounds next to an enemy
+   attacks: 27.3 per match · hit 43% · missed 41% · notFound 7% · targetGone 7% · pinnedDown 1%
+   alliances per match: proposed 5.0, formed 2.7, betrayed 1.0, dissolved at last two 0.0
+   actions: rest 26% · hunt 23% · hide 19% · forage 18% · move_to 6% · propose_alliance 6% · accept_alliance 2% · betray 1%
+   fallbacks: 0.0%
+   decision cost: $0.0240 per match, $0.0002 per decision
+   decision tokens per call: in 652, out 169, cache write 181, cache read 2,564
+
+== sector-nine × 8: 3 matches
+   rounds: mean 24.7, median 25, min 24, max 25
+   endings: draw 67% · lastStanding 33% (tiebreak rules: lastToDie 100%)
+   first death: round 6.7 on average
+   sudden death: reached in 100% of matches, from round 18.0, lasting 7.7 rounds
+   deaths: attack 35% · hunger 35% · hazard: sudden death 17% · hazard: a drone sweep 13%
+   meeting: 67% of tribute-rounds next to an enemy
+   attacks: 22.0 per match · hit 45% · missed 41% · notFound 8% · targetGone 6%
+   alliances per match: proposed 3.3, formed 3.0, betrayed 0.0, dissolved at last two 0.3
+   actions: rest 29% · forage 25% · hide 22% · hunt 15% · propose_alliance 4% · move_to 4% · accept_alliance 2%
+   fallbacks: 0.0%
+   decision cost: $0.0267 per match, $0.0002 per decision
+   decision tokens per call: in 672, out 163, cache write 0, cache read 2,745
+
+== verdance × 8: 3 matches
+   rounds: mean 22.3, median 22, min 22, max 23
+   endings: lastStanding 67% · draw 33% (tiebreak rules: lastToDie 100%)
+   first death: round 6.3 on average
+   sudden death: reached in 100% of matches, from round 16.0, lasting 7.3 rounds
+   deaths: attack 41% · hunger 23% · hazard: sudden death 23% · hazard: venomous fauna 14%
+   meeting: 72% of tribute-rounds next to an enemy
+   attacks: 25.7 per match · missed 43% · hit 39% · targetGone 9% · notFound 5% · pinnedDown 4%
+   alliances per match: proposed 4.3, formed 3.0, betrayed 0.3, dissolved at last two 0.0
+   actions: rest 35% · forage 24% · hunt 17% · hide 15% · propose_alliance 5% · accept_alliance 2% · move_to 2% · betray 0%
+   fallbacks: 0.0%
+   decision cost: $0.0261 per match, $0.0002 per decision
+   decision tokens per call: in 673, out 163, cache write 0, cache read 2,745
+
+== whiteout × 8: 3 matches
+   rounds: mean 26.7, median 26, min 26, max 28
+   endings: lastStanding 100%
+   first death: round 8.7 on average
+   sudden death: reached in 100% of matches, from round 22.0, lasting 5.7 rounds
+   deaths: attack 43% · hunger 29% · hazard: sudden death 24% · hazard: exposure 5%
+   meeting: 60% of tribute-rounds next to an enemy
+   attacks: 28.0 per match · hit 45% · missed 44% · notFound 7% · targetGone 4%
+   alliances per match: proposed 12.7, formed 4.0, betrayed 0.3, dissolved at last two 1.0
+   actions: hide 26% · rest 23% · forage 18% · hunt 18% · propose_alliance 10% · move_to 3% · accept_alliance 2% · betray 0%
+   fallbacks: 0.2% (illegalHunt 100%)
+   decision cost: $0.0237 per match, $0.0001 per decision
+   decision tokens per call: in 529, out 136, cache write 0, cache read 2,745
+
+Done in 189s: 12 matches, 0 crashes, 0 timeouts.
+Saved every match's stats to playtests/claude-12-coop.json
