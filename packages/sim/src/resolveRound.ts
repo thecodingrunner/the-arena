@@ -1,5 +1,7 @@
 import {
   arenaDefinitions,
+  suddenDeathHazard,
+  SUDDEN_DEATH_STEP,
   CHARISMA_BETRAYAL_FORESIGHT,
   HEALTH_PER_REST,
   CLOSURE_INTERVAL,
@@ -181,6 +183,12 @@ export function resolveRound(
     }
   }
 
+  // Sudden death: escalating map-wide damage once only the final zone is open.
+  if (copiedGameState.finalZoneFrom !== null) {
+    const roundsIn = copiedGameState.round - copiedGameState.finalZoneFrom;
+    resolveHazard(ctx, { ...suddenDeathHazard, damage: SUDDEN_DEATH_STEP * roundsIn });
+  }
+
   // Closures
   resolveClosures(ctx, arena);
 
@@ -273,6 +281,25 @@ export function resolveRound(
         (a) => !a.memberIds.includes(tribute.tributeId),
       );
     }
+  }
+
+  // The last two alive can't stay allies: the match needs one winner.
+  const aliveIds = tributes.filter((t) => t.alive).map((t) => t.tributeId);
+  if (aliveIds.length === 2) {
+    for (const alliance of copiedGameState.alliances) {
+      if (aliveIds.every((id) => alliance.memberIds.includes(id))) {
+        emitEvent({
+          type: "AllianceDissolved",
+          memberIds: [alliance.memberIds[0], alliance.memberIds[1]],
+          allianceId: alliance.allianceId,
+          reason: "lastTwo",
+          location: tributes.find((t) => t.tributeId === alliance.memberIds[0])!.position,
+        });
+      }
+    }
+    copiedGameState.alliances = copiedGameState.alliances.filter(
+      (a) => !aliveIds.every((id) => a.memberIds.includes(id)),
+    );
   }
 
   const allied = new Set<TributeId>();
@@ -1121,6 +1148,9 @@ function resolveClosures(ctx: Ctx, arena: ArenaDefinition) {
     );
     if (next === undefined || next === arena.closureOrder.at(-1)) return;
     copiedGameState.closedZoneIds.push(next);
+    if (copiedGameState.closedZoneIds.length === arena.closureOrder.length - 1) {
+      copiedGameState.finalZoneFrom = copiedGameState.round;
+    }
 
     emitEvent({
       type: "ZoneClosed",

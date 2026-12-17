@@ -12,6 +12,8 @@ import { resolveRound } from "./resolveRound";
 import {
   arenaDefinitions,
   CLOSURE_INTERVAL,
+  SUDDEN_DEATH_STEP,
+  suddenDeathHazard,
   type GameState,
   type RoundActions,
 } from "@arena/shared";
@@ -635,5 +637,148 @@ describe("forced moves", () => {
     actions["t1"] = { type: "move_to", zoneId: "ridge" };
 
     expect(() => resolveRound(before, actions)).toThrow("ridge");
+  });
+});
+
+// Sudden death: once only the final zone is open, SUDDEN_DEATH_STEP x (rounds since) damage
+// to every living tribute each round, in the hazards step. No stat resists it.
+describe("sudden death", () => {
+  // placeholder-events: closureOrder ridge -> river -> forest -> centre (final).
+  function finalZoneMatch(tributeCount = 3): GameState {
+    const state = eventsMatch(tributeCount);
+    state.round = 9; // next resolveRound plays round 10
+    state.closedZoneIds = ["ridge", "river", "forest"];
+    state.finalZoneFrom = 9;
+    placeAll(state, "centre");
+    return state;
+  }
+
+  function suddenDeathHits(events: ReturnType<typeof resolveRound>["events"]) {
+    return filterEvents(
+      events,
+      "TributeHealthChanged",
+      (e) => e.cause.kind === "hazard" && e.cause.hazardId === suddenDeathHazard.hazardId,
+    );
+  }
+
+  test("finalZoneFrom is set in the round the last closable zone closes", () => {
+    const before = eventsMatch(3);
+    before.round = 6; // plays round 7
+    before.closedZoneIds = ["ridge", "river"];
+    placeAll(before, "centre");
+    const { state } = resolveRound(before, allRest(before));
+
+    expect(state.closedZoneIds).toEqual(["ridge", "river", "forest"]);
+    expect(state.finalZoneFrom).toBe(7);
+  });
+
+  test("no sudden death in the round the final zone is reached (it starts the round after)", () => {
+    const before = eventsMatch(3);
+    before.round = 6;
+    before.closedZoneIds = ["ridge", "river"];
+    placeAll(before, "centre");
+    const { events } = resolveRound(before, allRest(before));
+
+    expect(suddenDeathHits(events)).toHaveLength(0);
+  });
+
+  test("no sudden death while finalZoneFrom is null", () => {
+    const before = eventsMatch(3);
+    const { events } = resolveRound(before, allRest(before));
+    expect(findEvent(events, "HazardStruck", (e) => e.hazardId === suddenDeathHazard.hazardId)).toBeUndefined();
+  });
+
+  test("the first round after: every living tribute takes SUDDEN_DEATH_STEP, with a map-wide HazardStruck", () => {
+    const before = finalZoneMatch(3);
+    const { events } = resolveRound(before, allRest(before));
+
+    const struck = findEvent(events, "HazardStruck", (e) => e.hazardId === suddenDeathHazard.hazardId);
+    expect(struck).toMatchObject({ scope: "map", zoneId: null, damage: SUDDEN_DEATH_STEP });
+    const hits = suddenDeathHits(events);
+    expect(hits.map((e) => e.tributeId)).toEqual(["t1", "t2", "t3"]);
+    for (const hit of hits) expect(hit.delta).toBe(-SUDDEN_DEATH_STEP);
+  });
+
+  test("the damage grows each round: 3 rounds in, it's 3 x SUDDEN_DEATH_STEP", () => {
+    const before = finalZoneMatch(3);
+    before.finalZoneFrom = 7; // round 10 is 3 rounds in
+    const { events } = resolveRound(before, allRest(before));
+
+    for (const hit of suddenDeathHits(events)) expect(hit.delta).toBe(-3 * SUDDEN_DEATH_STEP);
+  });
+
+  test("it can kill, with a hazard death cause", () => {
+    const before = finalZoneMatch(3);
+    before.tributes[0]!.hp = 1;
+    const { events } = resolveRound(before, { ...allRest(before), t1: { type: "hide" } });
+
+    expect(findEvent(events, "TributeDied", (e) => e.victimId === "t1")!.cause).toEqual({
+      kind: "hazard",
+      hazardId: suddenDeathHazard.hazardId,
+    });
+  });
+
+  test("resters can't outlast it: two full-hp tributes who only rest are both dead within 10 rounds", () => {
+    let state = finalZoneMatch(2);
+    for (let i = 0; i < 10 && state.result === null; i++) {
+      state = resolveRound(state, allRest(state)).state;
+    }
+    expect(state.result).not.toBeNull();
+  });
+});
+
+// The last two alive can't stay allies.
+describe("alliances between the last two", () => {
+  test("when the last two alive are allies, the alliance is dissolved at the end of the round", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    markDead(before, 2, 0);
+    before.alliances = [{ allianceId: "a-1", memberIds: ["t1", "t2"] }];
+    const { state, events } = resolveRound(before, allRest(before));
+
+    expect(state.alliances).toEqual([]);
+    expect(findEvent(events, "AllianceDissolved")).toMatchObject({
+      memberIds: ["t1", "t2"],
+      allianceId: "a-1",
+      reason: "lastTwo",
+    });
+  });
+
+  test("with three alive, an alliance stays", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    before.alliances = [{ allianceId: "a-1", memberIds: ["t1", "t2"] }];
+    const { state, events } = resolveRound(before, allRest(before));
+
+    expect(state.alliances).toHaveLength(1);
+    expect(findEvent(events, "AllianceDissolved")).toBeUndefined();
+  });
+
+  test("a death that leaves two allies dissolves the alliance the same round", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    before.alliances = [{ allianceId: "a-1", memberIds: ["t1", "t2"] }];
+    before.tributes[2]!.hp = 1;
+    before.tributes[2]!.hunger = 100; // starves this round
+    const { state } = resolveRound(before, {
+      t1: { type: "rest" },
+      t2: { type: "rest" },
+      t3: { type: "hide" },
+    });
+
+    expect(state.tributes[2]!.alive).toBe(false);
+    expect(state.alliances).toEqual([]);
+  });
+
+  test("after dissolving, the former allies can hunt each other", () => {
+    const before = eventsMatch(3);
+    placeAll(before, "centre");
+    markDead(before, 2, 0);
+    before.alliances = [{ allianceId: "a-1", memberIds: ["t1", "t2"] }];
+    const { state: afterOne } = resolveRound(before, allRest(before));
+
+    expect(() =>
+      resolveRound(afterOne, { t1: { type: "hunt", targetId: "t2" }, t2: { type: "rest" } }),
+    ).not.toThrow();
   });
 });

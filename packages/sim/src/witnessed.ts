@@ -103,6 +103,7 @@ function isOwn(e: GameEvent, tributeId: TributeId): boolean {
     case "AllianceProposalFailed":
       return e.proposerId === tributeId || e.targetId === tributeId;
     case "AllianceFormed":
+    case "AllianceDissolved":
       return e.memberIds.includes(tributeId);
     case "ZoneWaterChanged":
     case "ZoneFoodChanged":

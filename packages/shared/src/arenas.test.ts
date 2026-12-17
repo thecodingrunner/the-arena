@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { arenaDefinitions } from "./arenas";
+import { arenaDefinitions, hazardName, suddenDeathHazard } from "./arenas";
 
 // Validates every built-in arena, so new arenas are checked automatically.
 test("there is at least one arena (guards against the loop below running zero times)", () => {
@@ -189,4 +189,11 @@ test("a zone id has the same name in every arena that uses it (zoneName looks zo
     if (seen !== undefined) expect(zone.name, zone.zoneId).toBe(seen);
     nameById.set(zone.zoneId, zone.name);
   }
+
+});
+
+test("sudden death has a name, and its id doesn't clash with any arena hazard", () => {
+  expect(hazardName(suddenDeathHazard.hazardId)).toBe("sudden death");
+  const arenaHazardIds = arenaDefinitions.flatMap((a) => a.hazards).map((h) => h.hazardId);
+  expect(arenaHazardIds).not.toContain(suddenDeathHazard.hazardId);
 });

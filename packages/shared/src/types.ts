@@ -147,6 +147,9 @@ export type GameState = {
   result: MatchResults | null;
   pendingProposals: PendingProposal[];
   closedZoneIds: ZoneId[]; // sealed for the rest of the match, in the order they closed
+  // The round the last closable zone closed, leaving only the final zone. Sudden death
+  // starts the round after. null until then (and always for arenas without closures).
+  finalZoneFrom: number | null;
 };
 
 // Intent: what a tribute tries to do. The engine decides what actually happens.
@@ -333,6 +336,14 @@ export type AllianceFormed = EventBase & {
   allianceId: string;
 };
 
+// The engine ended an alliance. "lastTwo": the allies are the last two alive, so they must fight.
+export type AllianceDissolved = EventBase & {
+  type: "AllianceDissolved";
+  memberIds: [TributeId, TributeId];
+  allianceId: string;
+  reason: "lastTwo";
+};
+
 export type ZoneFoodChanged = EventBase & {
   type: "ZoneFoodChanged";
   zoneId: ZoneId;
@@ -377,6 +388,7 @@ export type GameEvent =
   | ZoneFoodChanged
   | ZoneWaterChanged
   | ZoneClosed
+  | AllianceDissolved
   | HazardStruck
   | MatchEnded;
 

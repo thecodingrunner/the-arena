@@ -24,3 +24,9 @@ Starvation still decides most matches (the food-economy point from before, now w
 - Changes: G, visible tributes show a rough condition (healthy > 60 hp, wounded 31–60, badly hurt ≤ 30; `conditionOf` in shared rules); H, spoils: a kill lowers the killer's hunger by `KILL_SPOILS_HUNGER` (30, one food forage). Both are in the rules text.
 - Tooling: fallback decisions for illegal actions now carry `rejected { action, legal }`, and the CLI prints one line per fallback.
 - Random agents, Glass Flats, seeds 1–8: average 16.6 → 19.3 rounds. Spoils keep killers fed, and random agents starve a lot, so the count went up. Random agents don't choose targets by condition, so the real test is an LLM run.
+
+## 2026-12-17: fourth narrated Glass Flats run, 34 rounds
+- Condition and spoils worked: hunts went from 22 to 34, and the lone Tribute 5 hunted the badly hurt tributes. The new stall: two allies at 100 hp (2 against 1), then the last two were allies and only a betrayal could end it.
+- The fallback report showed the `illegalMove` cause: `move_to gz` from inside Ground Zero, with no open neighbouring zone. The menu now says `move_to: none (...)`.
+- Changes: last-two alliances dissolve (`AllianceDissolved`); sudden death once only the final zone is open (`SUDDEN_DEATH_STEP` 5, growing each round).
+- Random agents, Glass Flats, seeds 1–8: average 19.3 → 16.0 rounds, longest 24 → 17.

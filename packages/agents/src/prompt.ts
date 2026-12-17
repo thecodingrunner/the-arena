@@ -34,6 +34,7 @@ import {
   BADLY_HURT_AT_HP,
   KILL_SPOILS_HUNGER,
   MAX_LINE_LENGTH,
+  SUDDEN_DEATH_STEP,
   WOUNDED_AT_HP,
   SURPRISE_HIT_BONUS,
 } from "@arena/shared/src/rules";
@@ -72,6 +73,8 @@ Hiding depends on your zone's cover: cover above ${COVER_NEUTRAL} helps you stay
 You can't see other tributes' exact hp, only how they look: healthy (above ${WOUNDED_AT_HP}hp), wounded (${BADLY_HURT_AT_HP + 1}-${WOUNDED_AT_HP}hp) or badly hurt (${BADLY_HURT_AT_HP}hp or less).
 Killing a tribute lets you take their supplies: -${KILL_SPOILS_HUNGER} hunger, as well as their weapons.
 Zones close as the match goes on. If your zone closes, you are forced into a neighbouring zone. Once closing starts, at least one zone closes every ${CLOSURE_INTERVAL} rounds, and sooner as tributes die. One final zone never closes, so everyone still alive ends up there together.
+Once only the final zone is open, sudden death begins: every tribute takes ${SUDDEN_DEATH_STEP} damage the next round, ${SUDDEN_DEATH_STEP * 2} the round after, ${SUDDEN_DEATH_STEP * 3} the round after that, and so on. Resting can't outlast it.
+If the last two tributes alive are allies, their alliance ends and they can fight each other.
 Only tributes that were in the same zone at the start of the round can attack you, so if no tributes are listed under 'Tributes here', no one can attack you this round.
 Moving to another zone increases your hunger (+${HUNGER_PER_MOVE_COST} per move cost, reduced by your endurance stat) on top of the usual rise each round.
 
@@ -269,6 +272,8 @@ export function describeEvent(
       return `${label(event.betrayerId, names, selfId)} ${event.outcome === "success" ? "betrayed" : "attempted to betray"} ${label(event.victimId, names, selfId)}${betrayOutcome(event)}.`;
     case "AllianceFormed":
       return `${label(event.memberIds[0], names, selfId)} formed an alliance with ${label(event.memberIds[1], names, selfId)}.`;
+    case "AllianceDissolved":
+      return `the alliance between ${label(event.memberIds[0], names, selfId)} and ${label(event.memberIds[1], names, selfId)} ended: they are the last two alive.`;
     case "AllianceProposalFailed":
       return `the alliance offer from ${label(event.proposerId, names, selfId)} to ${label(event.targetId, names, selfId)} failed:${proposalFailedReason(event)}`;
     case "AllianceProposed":
@@ -438,6 +443,11 @@ function printLegalActions(actions: Action[]): string {
   const lines = [...targetsByType].map(
     ([type, targets]) => `- ${type}: ${targets.join(", ")}`,
   );
+  // Say so when there's nowhere to go: a missing move_to line made models invent a move
+  // to the zone they were already in (illegalMove fallbacks, 2026-12-16 playtest).
+  if (!targetsByType.has("move_to")) {
+    lines.push("- move_to: none (no open neighbouring zone, so you stay where you are)");
+  }
   if (noTarget.length > 0) lines.push(`- ${noTarget.join(", ")}`);
 
   return lines.join("\n");

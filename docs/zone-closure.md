@@ -71,3 +71,9 @@ actions -> hazards -> closures (with forced moves) -> hunger tick
 
 - Zone names and hazards come from the design boards and the Glass Flats prototype. Whiteout follows the design board (9 zones, including Pressure Ridge); the brief was updated to match.
 - Random agents, 8 tributes, 20 seeds each (2026-12-16): Glass Flats is the harshest (about 18 rounds, roughly a third of deaths from hazards); the others last about 21 to 22 rounds, with hazards causing 8 to 15% of deaths. Random agents forage badly, so hunger deaths are inflated.
+
+## Sudden death (added 2026-12-17)
+- When the last closable zone closes, `GameState.finalZoneFrom` is set to that round. From the next round on, the hazards step also fires `sudden-death` (map-wide, nothing resists it): `SUDDEN_DEATH_STEP` (5) × rounds since `finalZoneFrom`, so 5, 10, 15, ...
+- `suddenDeathHazard` lives in shared `arenas.ts`, outside every arena's `hazards` list, so `hazardName` and the `HealthCause` / `TributeDied` hazard causes work unchanged.
+- Why: in the endgame, resting (+10 a round) let full-hp tributes wait forever. Two full-hp tributes who only rest are both dead about 8 rounds after the last closure.
+- Arenas with an empty `closureOrder` never reach it.

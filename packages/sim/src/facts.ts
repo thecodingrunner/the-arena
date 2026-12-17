@@ -122,6 +122,7 @@ export function buildFacts(
         if (second) second.alliedWith = addUnique(second.alliedWith, a);
         break;
       }
+      case "AllianceDissolved": // alliedWith is history: who they were allied with stays true
       case "AllianceProposed":
       case "AllianceProposalFailed":
       case "ZoneWaterChanged":

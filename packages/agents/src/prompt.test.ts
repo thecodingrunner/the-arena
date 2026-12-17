@@ -16,10 +16,12 @@ import {
   COVER_NEUTRAL,
   HEALTH_PER_REST,
   KILL_SPOILS_HUNGER,
+  SUDDEN_DEATH_STEP,
   WOUNDED_AT_HP,
   SURPRISE_HIT_BONUS,
   weaponDefinitions,
   type AllianceBetrayed,
+  type AllianceDissolved,
   type AllianceFormed,
   type AllianceProposalFailed,
   type AllianceProposed,
@@ -211,6 +213,19 @@ describe("prompt", () => {
     expect(prompt).toContain(`healthy (above ${WOUNDED_AT_HP}hp)`);
     expect(prompt).toContain(`badly hurt (${BADLY_HURT_AT_HP}hp or less)`);
     expect(prompt).toContain(`Killing a tribute lets you take their supplies: -${KILL_SPOILS_HUNGER} hunger`);
+  });
+
+  test("rules explain sudden death and the last-two alliance rule, using SUDDEN_DEATH_STEP", () => {
+    const prompt = buildSystemPrompt({
+      name: "tributeOne",
+      personality: "Cautious and observant.",
+      stats: { strength: 5, agility: 5, charisma: 5, endurance: 5, intelligence: 5, stealth: 5 },
+    });
+    expect(prompt).toContain("sudden death begins");
+    expect(prompt).toContain(
+      `every tribute takes ${SUDDEN_DEATH_STEP} damage the next round, ${SUDDEN_DEATH_STEP * 2} the round after`,
+    );
+    expect(prompt).toContain("If the last two tributes alive are allies, their alliance ends");
   });
 
   test("rules say food never regrows and an empty zone can't be foraged", () => {
@@ -583,6 +598,16 @@ describe("prompt", () => {
         location: "centre",
       }) as AllianceFormed,
       expected: "Mara (t2) formed an alliance with Kathryn (t4).",
+    },
+    {
+      event: ev({
+        type: "AllianceDissolved",
+        memberIds: ["t1", "t2"],
+        allianceId: "a1",
+        reason: "lastTwo",
+        location: "centre",
+      }) as AllianceDissolved,
+      expected: "the alliance between you and Mara (t2) ended: they are the last two alive.",
     },
     {
       event: ev({
@@ -1056,6 +1081,19 @@ describe("prompt", () => {
     expect(buildUserMessage(perception, memory, {}, names)).toContain(
       "Your zone: Forest (forest)",
     );
+  });
+
+  test("with no open neighbouring zone, the menu says move_to: none instead of leaving it out", () => {
+    const perception = makePerception({ adjacentZoneIds: [] });
+    const message = buildUserMessage(perception, { recent: [], facts: {} }, {}, {});
+    expect(message).toContain("- move_to: none (no open neighbouring zone, so you stay where you are)");
+  });
+
+  test("with open neighbouring zones, move_to lists them and there's no 'none' line", () => {
+    const perception = makePerception({ adjacentZoneIds: ["centre", "ridge"] });
+    const message = buildUserMessage(perception, { recent: [], facts: {} }, {}, {});
+    expect(message).toContain("- move_to: centre, ridge");
+    expect(message).not.toContain("move_to: none");
   });
 
   test("with no visible tributes, there's no - hunt: line and the word false appears nowhere", () => {

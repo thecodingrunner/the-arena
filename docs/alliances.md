@@ -80,3 +80,8 @@ The last one was added after a replay of 500 random matches found three alliance
 ## Dead tributes' offers (2026-12-16)
 
 At the end of each round, after every death, a pending offer from a dead tribute fails with `proposerGone`, and an offer to a dead tribute fails with `targetGone`. The event is located in the living party's zone. So nobody is offered an alliance by the dead, and a dead tribute's offer is never later reported as `ignored` (found in the first narrated match: "Tribute 2's offer goes unanswered" a round after Tribute 2 died).
+
+## The last two (2026-12-17)
+- At the end of a round, if exactly two tributes are alive and they are allies, the engine dissolves the alliance and emits `AllianceDissolved { memberIds, allianceId, reason: "lastTwo" }`. Only the two members witness it.
+- Why: in a playtest the final two were allies and rested for 5 rounds before one betrayed the other. Betrayal is a big step for a loyal personality, and the match needs one winner.
+- If the last two re-ally, the same check dissolves the alliance again at the end of that round. The rules text tells tributes this up front.

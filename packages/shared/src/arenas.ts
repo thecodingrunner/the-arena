@@ -1,4 +1,16 @@
-import type { ArenaDefinition, Edge, ZoneId } from "./types";
+import type { ArenaDefinition, Edge, HazardDefinition, ZoneId } from "./types";
+import { SUDDEN_DEATH_STEP } from "./rules";
+
+// Not in any arena's hazards list: sim fires it itself once only the final zone is open,
+// with damage SUDDEN_DEATH_STEP x rounds since then. Listed here so hazardName finds it.
+export const suddenDeathHazard: HazardDefinition = {
+  hazardId: "sudden-death",
+  name: "sudden death",
+  damage: SUDDEN_DEATH_STEP,
+  resistedBy: null,
+  schedule: { every: 1, from: 1 },
+  scope: "map",
+};
 
 // Both directions of an edge, with the same cost. Every edge in the real arenas is two-way.
 function twoWay(a: ZoneId, b: ZoneId, cost: number): Edge[] {
@@ -359,7 +371,9 @@ export function zoneName(zoneId: ZoneId): string {
 }
 
 export function hazardName(hazardId: string): string {
-  const hazard = arenaDefinitions.flatMap((a) => a.hazards).find((h) => h.hazardId === hazardId);
+  const hazard = [...arenaDefinitions.flatMap((a) => a.hazards), suddenDeathHazard].find(
+    (h) => h.hazardId === hazardId,
+  );
   if (!hazard) throw new Error(`Unknown hazardId: ${hazardId}`);
   return hazard.name;
 }

@@ -27,6 +27,11 @@ export const CLOSURE_INTERVAL = 2;
 // (the same as a food forage). Makes hunting a way to eat once the zones run dry.
 export const KILL_SPOILS_HUNGER = 30;
 
+// Sudden death: once only the final zone is open, every living tribute takes
+// SUDDEN_DEATH_STEP damage the next round, 2x the round after, and so on. No stat resists it.
+// A hard deadline that resting can't outlast (rest heals HEALTH_PER_REST a round).
+export const SUDDEN_DEATH_STEP = 5;
+
 // What another tribute's hp looks like from the outside: exact hp stays private,
 // but "Tributes here" shows a rough condition. hp at or below each line.
 export const WOUNDED_AT_HP = 60;

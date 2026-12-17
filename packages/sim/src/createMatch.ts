@@ -90,6 +90,7 @@ export function createMatch({
     tributes: builtTributes,
     zones: zones,
     closedZoneIds: [],
+    finalZoneFrom: null,
     alliances: [], // e.g. { id, memberIds: [3, 7] }
     matchId: matchId,
     seq: 0,
