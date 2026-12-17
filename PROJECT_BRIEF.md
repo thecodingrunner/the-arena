@@ -367,10 +367,10 @@ Tribute skins, weapon looks, arena themes and **announcer personas** (for exampl
 ## 8. Open questions (good material for `/arch` and `/explore`)
 
 - ~~**Replay determinism**~~ *(decided in Phase 1 step 8: store the seed, the recorded decisions and gifts, and the event log. Memory is recomputed; relationship tags are recorded. See `docs/agent-prompt.md`)*
-- **Cost per match:** tributes × rounds × calls, at 8 tributes (and estimated for 24). What is the per-match budget, and which model gives acceptable quality at that cost?
+- **Cost per match:** tributes × rounds × calls, at 8 tributes (and estimated for 24). What is the per-match budget, and which model gives acceptable quality at that cost? *(Measured 2026-12-17 on Haiku 5.5: about $0.02 per 8-tribute match for decisions, plus about $0.01 for narration. See `docs/playtesting.md`)*
 - ~~**LLM failure handling**~~ *(decided in Phase 1 step 8: refusals, cut-off replies, API errors, timeouts and illegal actions all go straight to a cautious fallback action, with the reason recorded. Retries are added only if the playtest fallback rate is high. See `docs/agent-prompt.md`)*
 - **Match pacing:** how many rounds, how arena events compress the late game, and how long a match lasts in real time
-- **Solo match length:** an 8-tribute match should last roughly 10 minutes, 30-40 rounds, at 15-20 seconds per round.
+- ~~**Solo match length:**~~ *(decided 2026-12-17 in Phase 1 step 14: shorter matches are more engaging. An 8-tribute match lasts roughly 18–26 rounds, so about 5–8 minutes at 15–20 seconds per round. The server simulates a round in about 2 seconds, so it stays well ahead of playback. See `docs/playtesting.md`)*
 - **Zone closures:** how many tributes alive per open zone should trigger a closure, and whether that value works at both 8 and 12–24 tributes
 - **Glass Flats at 24 tributes:** whether 5 zones is too crowded, or whether that suits a fast, open arena
 - **Hazard values:** damage for map-wide and zone hazards, how often they trigger, and whether some only trigger by day or night

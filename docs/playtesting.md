@@ -75,3 +75,17 @@ Saved in `playtests/claude-narrated-4.json`.
 
 - Narration adds about $0.01 per match, roughly half the cost of the decisions. A narrated 8-tribute match costs about **$0.03**.
 - Each narrator call is about 2,000 uncached input tokens. Only about 850 are cached, because the system prompt is short and the events change every round.
+
+### Tuning: SUDDEN_DEATH_STEP 5 → 3 (2026-12-17)
+Same 12 seeds as the first Claude batch. Saved in `playtests/claude-12-step3.json`.
+
+| Arena | Rounds, step 5 → 3 | Draws, step 5 → 3 | Sudden-death share of deaths, step 5 → 3 |
+|---|---|---|---|
+| Glass Flats | 18.0 → 18.3 | 2 → 0 of 3 | 39% → 14% |
+| Sector Nine | 21.3 → 23.7 | 1 → 0 of 3 | 23% → 19% |
+| The Verdance | 20.7 → 22.0 | 2 → 0 of 3 | 39% → 14% |
+| Whiteout | 24.7 → 25.7 | 1 → 0 of 3 | 18% → 5% |
+
+- Draws went from 6 of 12 to 0 of 12. Matches got 0.3–2.4 rounds longer. Attacks now cause most deaths (38–67%).
+- Kept at 3. The brief's match-length target was changed to about 18–26 rounds (5–8 minutes) at the same time.
+- Still to watch: Whiteout is the longest (about 26 rounds, with sudden death from about round 21), alliances are rare (0.7–1.7 formed per match, no betrayals), and hiding is the most common action in three of the four arenas.
