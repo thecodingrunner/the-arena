@@ -1,0 +1,13 @@
+Running 12 matches: arenas glass-flats, sector-nine, verdance, whiteout · tributes 8 · seeds 1–3 · agent claude (claude-haiku-5-5) · concurrency 3
+  [1/12] glass-flats × 8 seed 2: 17 rounds, draw
+  [2/12] glass-flats × 8 seed 1: 18 rounds, lastStanding
+  [3/12] glass-flats × 8 seed 3: 19 rounds, draw
+  [4/12] sector-nine × 8 seed 1: 22 rounds, draw
+  [5/12] sector-nine × 8 seed 2: 21 rounds, lastStanding
+  [6/12] sector-nine × 8 seed 3: 21 rounds, lastStanding
+  [7/12] verdance × 8 seed 1: 21 rounds, draw
+  [8/12] verdance × 8 seed 3: 20 rounds, draw
+  [9/12] verdance × 8 seed 2: 21 rounds, lastStanding
+  [10/12] whiteout × 8 seed 3: 24 rounds, lastStanding
+  [11/12] whiteout × 8 seed 2: 24 rounds, lastStanding
+  [12/12] whiteout × 8 seed 1: 26 rounds, draw

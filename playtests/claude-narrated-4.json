@@ -1,0 +1,238 @@
+[
+  {
+    "arenaId": "glass-flats",
+    "tributes": 8,
+    "seed": 42,
+    "error": null,
+    "rounds": 18,
+    "end": "lastStanding",
+    "tiebreakRule": null,
+    "firstDeathRound": 10,
+    "suddenDeathFrom": 14,
+    "suddenDeathRounds": 5,
+    "deaths": {
+      "hazard: sinkholes": 1,
+      "attack": 1,
+      "hunger": 1,
+      "hazard: sudden death": 4
+    },
+    "meetings": {
+      "tributeRounds": 113,
+      "withEnemy": 91
+    },
+    "attacks": {
+      "notFound": 10,
+      "targetGone": 4,
+      "missed": 8,
+      "hit": 8
+    },
+    "alliances": {
+      "proposed": 1,
+      "formed": 1,
+      "betrayed": 0,
+      "dissolved": 0
+    },
+    "actions": {
+      "forage": 27,
+      "hunt": 31,
+      "hide": 26,
+      "rest": 27,
+      "move_to": 7,
+      "propose_alliance": 1,
+      "accept_alliance": 1
+    },
+    "decisions": 120,
+    "fallbacks": {},
+    "usage": {
+      "inputTokens": 75575,
+      "outputTokens": 18407,
+      "cacheWriteTokens": 0,
+      "cacheReadTokens": 329199
+    },
+    "narratorUsage": {
+      "inputTokens": 36927,
+      "outputTokens": 10539,
+      "cacheWriteTokens": 899,
+      "cacheReadTokens": 15283
+    },
+    "narratorCalls": 18,
+    "narrationLines": 65
+  },
+  {
+    "arenaId": "sector-nine",
+    "tributes": 8,
+    "seed": 42,
+    "error": null,
+    "rounds": 23,
+    "end": "lastStanding",
+    "tiebreakRule": null,
+    "firstDeathRound": 3,
+    "suddenDeathFrom": 18,
+    "suddenDeathRounds": 6,
+    "deaths": {
+      "attack": 4,
+      "hazard: a drone sweep": 1,
+      "hunger": 2
+    },
+    "meetings": {
+      "tributeRounds": 128,
+      "withEnemy": 88
+    },
+    "attacks": {
+      "hit": 10,
+      "missed": 3,
+      "targetGone": 4,
+      "notFound": 1,
+      "pinnedDown": 1
+    },
+    "alliances": {
+      "proposed": 1,
+      "formed": 1,
+      "betrayed": 0,
+      "dissolved": 1
+    },
+    "actions": {
+      "forage": 30,
+      "hunt": 20,
+      "hide": 43,
+      "move_to": 10,
+      "rest": 30,
+      "propose_alliance": 1,
+      "accept_alliance": 1
+    },
+    "decisions": 135,
+    "fallbacks": {},
+    "usage": {
+      "inputTokens": 69758,
+      "outputTokens": 18050,
+      "cacheWriteTokens": 0,
+      "cacheReadTokens": 370378
+    },
+    "narratorUsage": {
+      "inputTokens": 41201,
+      "outputTokens": 14243,
+      "cacheWriteTokens": 899,
+      "cacheReadTokens": 19778
+    },
+    "narratorCalls": 23,
+    "narrationLines": 80
+  },
+  {
+    "arenaId": "verdance",
+    "tributes": 8,
+    "seed": 42,
+    "error": null,
+    "rounds": 21,
+    "end": "lastStanding",
+    "tiebreakRule": null,
+    "firstDeathRound": 12,
+    "suddenDeathFrom": 16,
+    "suddenDeathRounds": 6,
+    "deaths": {
+      "hunger": 3,
+      "attack": 1,
+      "hazard: venomous fauna": 1,
+      "hazard: sudden death": 2
+    },
+    "meetings": {
+      "tributeRounds": 135,
+      "withEnemy": 110
+    },
+    "attacks": {
+      "hit": 10,
+      "missed": 18,
+      "notFound": 7,
+      "targetGone": 2
+    },
+    "alliances": {
+      "proposed": 1,
+      "formed": 1,
+      "betrayed": 0,
+      "dissolved": 0
+    },
+    "actions": {
+      "forage": 31,
+      "hunt": 37,
+      "hide": 31,
+      "move_to": 5,
+      "rest": 36,
+      "propose_alliance": 1,
+      "accept_alliance": 1
+    },
+    "decisions": 142,
+    "fallbacks": {},
+    "usage": {
+      "inputTokens": 82989,
+      "outputTokens": 20584,
+      "cacheWriteTokens": 0,
+      "cacheReadTokens": 389569
+    },
+    "narratorUsage": {
+      "inputTokens": 42374,
+      "outputTokens": 13797,
+      "cacheWriteTokens": 899,
+      "cacheReadTokens": 17980
+    },
+    "narratorCalls": 21,
+    "narrationLines": 77
+  },
+  {
+    "arenaId": "whiteout",
+    "tributes": 8,
+    "seed": 42,
+    "error": null,
+    "rounds": 19,
+    "end": "lastStanding",
+    "tiebreakRule": null,
+    "firstDeathRound": 11,
+    "suddenDeathFrom": 15,
+    "suddenDeathRounds": 5,
+    "deaths": {
+      "hunger": 1,
+      "attack": 2,
+      "hazard: exposure": 2,
+      "hazard: sudden death": 2
+    },
+    "meetings": {
+      "tributeRounds": 111,
+      "withEnemy": 90
+    },
+    "attacks": {
+      "notFound": 5,
+      "missed": 12,
+      "hit": 12,
+      "targetGone": 2
+    },
+    "alliances": {
+      "proposed": 4,
+      "formed": 2,
+      "betrayed": 0,
+      "dissolved": 0
+    },
+    "actions": {
+      "forage": 29,
+      "hunt": 32,
+      "hide": 17,
+      "move_to": 12,
+      "propose_alliance": 4,
+      "rest": 22,
+      "accept_alliance": 2
+    },
+    "decisions": 118,
+    "fallbacks": {},
+    "usage": {
+      "inputTokens": 60907,
+      "outputTokens": 16549,
+      "cacheWriteTokens": 0,
+      "cacheReadTokens": 323705
+    },
+    "narratorUsage": {
+      "inputTokens": 37576,
+      "outputTokens": 11258,
+      "cacheWriteTokens": 899,
+      "cacheReadTokens": 16182
+    },
+    "narratorCalls": 19,
+    "narrationLines": 67
+  }
+]
