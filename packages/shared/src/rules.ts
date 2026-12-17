@@ -30,7 +30,7 @@ export const KILL_SPOILS_HUNGER = 30;
 // Sudden death: once only the final zone is open, every living tribute takes
 // SUDDEN_DEATH_STEP damage the next round, 2x the round after, and so on. No stat resists it.
 // A hard deadline that resting can't outlast (rest heals HEALTH_PER_REST a round).
-export const SUDDEN_DEATH_STEP = 5;
+export const SUDDEN_DEATH_STEP = 3;
 
 // Allies guard each other: an attack on a tribute whose ally is alive in the same zone
 // has this much less chance to hit. Never applies to the ally themself (a betrayal).

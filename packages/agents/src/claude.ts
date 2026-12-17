@@ -37,12 +37,24 @@ export type NarratorResponse = z.infer<typeof narratorResponseSchema>;
 
 export const NARRATOR_MAX_TOKENS = 3000;
 
+// Tokens billed for one call, from response.usage. Billing metadata only: it never reaches the
+// engine or AgentDecision. Output tokens include the model's thinking.
+export type Usage = {
+  inputTokens: number;
+  outputTokens: number;
+  cacheWriteTokens: number;
+  cacheReadTokens: number;
+};
+export type OnUsage = (usage: Usage) => void;
+
 // The result of one structured-output call: the parsed output, or why there isn't one.
 export type StructuredResult<T> =
   | { kind: "reply"; output: T }
   | { kind: "failure"; reason: ModelFailureReason };
 
-export function makeClaudeCallModel(client: Anthropic): CallModel {
+// onUsage (optional) hears about every call that got a response, including refusals and
+// cut-off replies, because those are billed too. Used by the batch runner to measure cost.
+export function makeClaudeCallModel(client: Anthropic, onUsage?: OnUsage): CallModel {
   return async function callModel(
     system: string,
     user: string,
@@ -53,6 +65,7 @@ export function makeClaudeCallModel(client: Anthropic): CallModel {
       system,
       user,
       MAX_TOKENS,
+      onUsage,
     );
     return result.kind === "reply"
       ? { kind: "reply", llmResponse: result.output }
@@ -63,6 +76,7 @@ export function makeClaudeCallModel(client: Anthropic): CallModel {
 // The narrator's call: same client, same error handling, its own schema.
 export function makeClaudeNarratorCallModel(
   client: Anthropic,
+  onUsage?: OnUsage,
 ): (system: string, user: string) => Promise<StructuredResult<NarratorResponse>> {
   return (system, user) =>
     callStructured(
@@ -71,6 +85,7 @@ export function makeClaudeNarratorCallModel(
       system,
       user,
       NARRATOR_MAX_TOKENS,
+      onUsage,
     );
 }
 
@@ -83,6 +98,7 @@ async function callStructured<S extends z.ZodType>(
   system: string,
   user: string,
   maxTokens: number,
+  onUsage?: OnUsage,
 ): Promise<StructuredResult<z.infer<S>>> {
   let response;
   try {
@@ -125,6 +141,13 @@ async function callStructured<S extends z.ZodType>(
     }
     throw error;
   }
+
+  onUsage?.({
+    inputTokens: response.usage.input_tokens,
+    outputTokens: response.usage.output_tokens,
+    cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+    cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+  });
 
   switch (response.stop_reason) {
     case "refusal":

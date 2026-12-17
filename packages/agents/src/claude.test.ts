@@ -1,6 +1,7 @@
 import type { Action } from "@arena/shared";
 import { describe, expect, test } from "vitest";
-import { llmResponseSchema } from "./claude";
+import type Anthropic from "@anthropic-ai/sdk";
+import { llmResponseSchema, makeClaudeCallModel, type Usage } from "./claude";
 
 // The response schema is what structured outputs enforces on the model. If an action type is
 // missing from it, the model physically can't choose that action: it silently picks the closest
@@ -44,5 +45,67 @@ describe("llmResponseSchema", () => {
     expect(llmResponseSchema.safeParse(reply({ type: "hunt" })).success).toBe(
       false,
     );
+  });
+});
+
+// onUsage: the batch runner's cost meter. A fake client stands in for the API (no network, no cost).
+function fakeClient(response: object): Anthropic {
+  return { messages: { parse: async () => response } } as unknown as Anthropic;
+}
+
+const usage = {
+  input_tokens: 1200,
+  output_tokens: 300,
+  cache_creation_input_tokens: 50,
+  cache_read_input_tokens: 900,
+};
+
+describe("makeClaudeCallModel onUsage", () => {
+  test("reports the response's token usage", async () => {
+    const seen: Usage[] = [];
+    const callModel = makeClaudeCallModel(
+      fakeClient({
+        stop_reason: "end_turn",
+        parsed_output: reply({ type: "rest" }),
+        usage,
+      }),
+      (u) => seen.push(u),
+    );
+
+    const result = await callModel("system", "user");
+
+    expect(result.kind).toBe("reply");
+    expect(seen).toEqual([
+      { inputTokens: 1200, outputTokens: 300, cacheWriteTokens: 50, cacheReadTokens: 900 },
+    ]);
+  });
+
+  test("a refusal is still billed, so it's still reported", async () => {
+    const seen: Usage[] = [];
+    const callModel = makeClaudeCallModel(
+      fakeClient({ stop_reason: "refusal", parsed_output: null, usage }),
+      (u) => seen.push(u),
+    );
+
+    const result = await callModel("system", "user");
+
+    expect(result).toEqual({ kind: "failure", reason: "refusal" });
+    expect(seen).toHaveLength(1);
+  });
+
+  test("missing cache fields count as 0", async () => {
+    const seen: Usage[] = [];
+    const callModel = makeClaudeCallModel(
+      fakeClient({
+        stop_reason: "end_turn",
+        parsed_output: reply({ type: "rest" }),
+        usage: { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: null, cache_read_input_tokens: null },
+      }),
+      (u) => seen.push(u),
+    );
+
+    await callModel("system", "user");
+
+    expect(seen[0]).toEqual({ inputTokens: 10, outputTokens: 5, cacheWriteTokens: 0, cacheReadTokens: 0 });
   });
 });

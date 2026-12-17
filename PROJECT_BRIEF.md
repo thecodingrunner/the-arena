@@ -473,7 +473,7 @@ Tribute skins, weapon looks, arena themes and **announcer personas** (for exampl
 
 **Done when:**
 - [ ] The same seed with recorded decisions and gifts produces an identical event log
-- [ ] Random-agent matches on all four arenas at both 8 and 24 tributes always end with exactly one survivor, with no crashes or stuck states
+- [ ] Random-agent matches on all four arenas at both 8 and 24 tributes always end with a winner (last standing, or a draw decided by the tiebreak), with no crashes, stuck states or timeouts. The draw rate is reported and tuned down (step 14, `docs/playtesting.md`)
 - [ ] Malformed or hostile LLM output (including injection in personality prompts) never breaks the engine
 - [ ] A gift injected from the CLI changes the outcome of later rounds, and never earlier ones
 - [ ] Ammunition runs out, and a killer takes the victim's weapon with its remaining ammunition
