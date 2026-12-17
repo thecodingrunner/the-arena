@@ -32,10 +32,10 @@ After step 10: 146.5 hours used. Learning work has been running at about 2× the
 
 | Part | Mode | Est. hours | Running total by end | Aim to finish by | Actual date | Actual total |
 | ---- | ---- | ---------- | -------------------- | ---------------- | ----------- | ------------ |
-| P1 step 11: arena events and hazards | Learn zone closing and forced moves; ship hazard data | 13 | ~160 | Thu 18 Dec | | |
-| P1 step 12: four arenas as rules data | Ship | 2 | ~162 | Fri 19 Dec | | |
-| P1 step 13: narrator | Ship, learn only the design (what it sees, no spoilers) | 4 | ~166 | Sat 20 Dec | | |
-| P1 step 14: playtest, tuning, cost per match | Ship the batch runner and stats; tuning decisions are Finn's | 5 | ~171 | **Sun 21 Dec (Phase 1 done)** | | |
+| P1 step 11: arena events and hazards | Learn zone closing and forced moves; ship hazard data | 13 | ~160 | Thu 18 Dec | Tue 16 Dec | 152.5 (steps 11–13) |
+| P1 step 12: four arenas as rules data | Ship | 2 | ~162 | Fri 19 Dec | Tue 16 Dec | 152.5 |
+| P1 step 13: narrator | Ship, learn only the design (what it sees, no spoilers) | 4 | ~166 | Sat 20 Dec | Tue 16 Dec | 152.5 |
+| P1 step 14: playtest, tuning, cost per match | Ship the batch runner and stats; tuning decisions are Finn's | 5 | ~171 | **Sun 21 Dec (Phase 1 done)** | **Wed 17 Dec** | **156.5** |
 | P2a: Glass Flats scene and playback | Learn the scene and playback; ship R3F setup and camera presets | 30 | ~201 | Sun 28 Dec | | |
 | P2b: console look, hazards, performance | Ship | 8 | ~209 | Tue 30 Dec | | |
 | P3: creator | Ship | 5 | ~214 | Wed 31 Dec | | |
@@ -78,7 +78,11 @@ After step 10: 146.5 hours used. Learning work has been running at about 2× the
 | 2026-11-21 |   1   | 0.6         | Step 10: pinned betrayer, witnessed alliance rules, surpriseBonus tests | |
 | 2026-11-25 |   1   | 0.2         | Step 10: decide game gate for alliances, pendingOffers in perceive | |
 | 2026-12-15 |   6.5   | 4.2         | Step 10: legalActions, prompt alliance menu and rules, random agent, alliance facts, one-ally fixes, hunt schema fix (step 10 done) | Back after Vietnam and another project |
+| 2026-12-16 |   6     | 4.1         | Steps 11–13 done: zone closures, forced moves and hazards; four arenas as data; closuresFrom; narrator; first tuning (HealthCause, hunger outpaces rest, more food, closure clock, cover-based hiding) | |
+| 2026-12-17 |   4     | 1.8         | Step 14 done (**Phase 1 done**): condition, spoils, sudden death, last-two alliances, ally guard, last-to-die tiebreak, batch runner with cost per match, playtests, event-log freeze | Cost: ~$0.02 per 8-tribute match (~$0.03 narrated) |
 
-**Running total:** 146.5 / 250 hours (to 2026-12-15)
-**With Claude total:** 64.3 hours
-**Ratio (with Claude / total):** 44%
+**Running total:** 156.5 / 265 hours (to 2026-12-17)
+**With Claude total:** 71.6 hours (from `npm run time`, which recalculates earlier days slightly)
+**Ratio (with Claude / total):** 46%
+
+**Phase 1 checkpoint (2026-12-17):** done 4 days early and about 14.5 hours under the re-plan (156.5 against ~171). Steps 11–14 took about 10 hours against 24 estimated, because steps 12–14 were mostly shipped and step 11's learning was concentrated in closures. No cuts needed. P2a can start with its full 30 hours.

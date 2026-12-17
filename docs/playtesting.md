@@ -102,3 +102,19 @@ t3 became "Charming dealmaker" and t6 "Loyal" (`apps/cli/src/cliTributes.ts`). S
 
 - Alliances formed went up 2–4×, and betrayals went from 0 to 5. The mechanics were fine; the all-loner cast was the problem.
 - Side effects: resting rose (17–19% → 23–35% of actions) and hunting fell. Draws came back (0 → 5 of 12) and sudden death caused more deaths again (up to 30%). Pairs guarding each other survive longer and reach sudden death together.
+
+### Parked (2026-12-17)
+- **Sudden death hits one tribute per round** (the healthiest, or a random tribute) instead of everyone at once. This would remove most draws, which came back with a more cooperative cast (5 of 12). Parked: draws are decided fairly by "last to die", and the current numbers are good enough to move on. Revisit if real players' matches draw often.
+
+## Cost per match (2026-12-17)
+| Tributes | Decisions | Narration | Total | Source |
+|---|---|---|---|---|
+| 8 | ~$0.022 | ~$0.010 | ~$0.03 | measured: 28 Claude matches, 4 narrated |
+| 24 | ~$0.05–0.07 | ~$0.015 | ~$0.07–0.09 | estimate, below |
+
+The 24-tribute estimate:
+- **More decisions.** Random-agent batches show 24-tribute matches last about as long as 8-tribute ones (16–22 rounds), but with about 3× as many tributes alive early on. That's roughly 2.5–3× the decisions.
+- **Longer prompts.** Each prompt lists more visible tributes and has a longer memory, which adds roughly 10–20% per call.
+- **Narration** sees more events per round, but it's still one call per round, so about 1.5×.
+
+To measure it instead of estimating, run one seed per arena at `--tributes 24` (about $0.25).

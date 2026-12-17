@@ -367,7 +367,7 @@ Tribute skins, weapon looks, arena themes and **announcer personas** (for exampl
 ## 8. Open questions (good material for `/arch` and `/explore`)
 
 - ~~**Replay determinism**~~ *(decided in Phase 1 step 8: store the seed, the recorded decisions and gifts, and the event log. Memory is recomputed; relationship tags are recorded. See `docs/agent-prompt.md`)*
-- **Cost per match:** tributes × rounds × calls, at 8 tributes (and estimated for 24). What is the per-match budget, and which model gives acceptable quality at that cost? *(Measured 2026-12-17 on Haiku 5.5: about $0.02 per 8-tribute match for decisions, plus about $0.01 for narration. See `docs/playtesting.md`)*
+- **Cost per match:** tributes × rounds × calls, at 8 tributes (and estimated for 24). What is the per-match budget, and which model gives acceptable quality at that cost? *(Measured 2026-12-17 on Haiku 5.5: about $0.02 per 8-tribute match for decisions, plus about $0.01 for narration. Estimated at 24 tributes: about $0.05–0.07, plus about $0.015 for narration. See `docs/playtesting.md`)*
 - ~~**LLM failure handling**~~ *(decided in Phase 1 step 8: refusals, cut-off replies, API errors, timeouts and illegal actions all go straight to a cautious fallback action, with the reason recorded. Retries are added only if the playtest fallback rate is high. See `docs/agent-prompt.md`)*
 - **Match pacing:** how many rounds, how arena events compress the late game, and how long a match lasts in real time
 - ~~**Solo match length:**~~ *(decided 2026-12-17 in Phase 1 step 14: shorter matches are more engaging. An 8-tribute match lasts roughly 18–26 rounds, so about 5–8 minutes at 15–20 seconds per round. The server simulates a round in about 2 seconds, so it stays well ahead of playback. See `docs/playtesting.md`)*
@@ -472,15 +472,15 @@ Tribute skins, weapon looks, arena themes and **announcer personas** (for exampl
 **Learning focus:** deterministic simulation, seeded randomness, data-driven rules, structured LLM output, defensive validation, prompt design.
 
 **Done when:**
-- [ ] The same seed with recorded decisions and gifts produces an identical event log
-- [ ] Random-agent matches on all four arenas at both 8 and 24 tributes always end with a winner (last standing, or a draw decided by the tiebreak), with no crashes, stuck states or timeouts. The draw rate is reported and tuned down (step 14, `docs/playtesting.md`)
-- [ ] Malformed or hostile LLM output (including injection in personality prompts) never breaks the engine
-- [ ] A gift injected from the CLI changes the outcome of later rounds, and never earlier ones
-- [ ] Ammunition runs out, and a killer takes the victim's weapon with its remaining ammunition
-- [ ] An alliance only forms when both sides agree, allies can't attack each other, and a betrayal shows up in the betrayed tribute's memory
-- [ ] Personality noticeably changes behaviour across matches
-- [ ] I'd happily read a full narrated 8-tribute match
-- [ ] I know the cost per match at 8 tributes, have estimated it for 24, and have written both down
+- [x] The same seed with recorded decisions and gifts produces an identical event log
+- [x] Random-agent matches on all four arenas at both 8 and 24 tributes always end with a winner (last standing, or a draw decided by the tiebreak), with no crashes, stuck states or timeouts. The draw rate is reported and tuned down (step 14, `docs/playtesting.md`)
+- [x] Malformed or hostile LLM output (including injection in personality prompts) never breaks the engine
+- [x] A gift injected from the CLI changes the outcome of later rounds, and never earlier ones
+- [x] Ammunition runs out, and a killer takes the victim's weapon with its remaining ammunition
+- [x] An alliance only forms when both sides agree, allies can't attack each other, and a betrayal shows up in the betrayed tribute's memory
+- [x] Personality noticeably changes behaviour across matches
+- [x] I'd happily read a full narrated 8-tribute match
+- [x] I know the cost per match at 8 tributes, have estimated it for 24, and have written both down
 
 **Carry forward:** the event-log format becomes the client contract in Phase 2, the live stream in Phase 4 and the multiplayer stream in Phase 9. Freeze it here.
 
