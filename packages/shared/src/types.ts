@@ -402,7 +402,8 @@ export type MatchResults = {
       kind: "tiebreak";
       cause: "draw" | "timeout";
       tiedIds: TributeId[];
-      rule: "hp" | "kills" | "roll";
+      // lastToDie: a draw where everyone died this round; whoever died later (higher seq) wins
+      rule: "lastToDie" | "hp" | "kills" | "roll";
     }
 );
 

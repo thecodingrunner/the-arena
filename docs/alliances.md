@@ -85,3 +85,8 @@ At the end of each round, after every death, a pending offer from a dead tribute
 - At the end of a round, if exactly two tributes are alive and they are allies, the engine dissolves the alliance and emits `AllianceDissolved { memberIds, allianceId, reason: "lastTwo" }`. Only the two members witness it.
 - Why: in a playtest the final two were allies and rested for 5 rounds before one betrayed the other. Betrayal is a big step for a loyal personality, and the match needs one winner.
 - If the last two re-ally, the same check dissolves the alliance again at the end of that round. The rules text tells tributes this up front.
+
+## Allies guard each other (2026-12-17)
+- An attack on a tribute whose ally is alive in the same zone gets `-ALLY_GUARD_PENALTY` (0.15) to hit, via `guardPenalty` in resolveRound. It never applies to the ally themself, so betrayals keep their surprise bonus.
+- Why: after condition and spoils made killing rewarding, alliance proposals dropped from about 4–8 a match to 1. Before this, an alliance only gave protection from your own ally. Now a pair is a hard target, so a lone tribute has a reason to want a partner.
+- Tributes can already see "allied with X" on visible tributes, so a hunter can tell when a target is guarded.

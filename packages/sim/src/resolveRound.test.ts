@@ -10,8 +10,15 @@ import {
   placeAll,
 } from "./testFixtures";
 import { createMatch } from "./createMatch";
-import { damage, hitChance, proposalIdFor, resolveRound } from "./resolveRound";
 import {
+  damage,
+  guardPenalty,
+  hitChance,
+  proposalIdFor,
+  resolveRound,
+} from "./resolveRound";
+import {
+  ALLY_GUARD_PENALTY,
   HEALTH_PER_REST,
   HUNGER_HEALTH_COST,
   KILL_SPOILS_HUNGER,
@@ -3616,6 +3623,71 @@ describe("resolveRound", () => {
         (e) => e.tributeId === "t1" && e.seq > died.seq && e.delta < 0,
       );
       expect(spoils).toBeUndefined();
+    });
+  });
+
+  // Allies guard each other (ALLY_GUARD_PENALTY): attacks on a tribute whose ally is alive in
+  // their zone are less likely to hit. Never for the ally themself (betrayal).
+  describe("ally guard", () => {
+    function guardState() {
+      const state = createMatch(makeConfig());
+      placeAll(state, "centre");
+      state.alliances = [{ allianceId: "a-1", memberIds: ["t2", "t3"] }];
+      return state;
+    }
+
+    test("target's ally alive in the same zone: the penalty applies", () => {
+      const state = guardState();
+      expect(guardPenalty(state, state.tributes[0]!, state.tributes[1]!)).toBe(ALLY_GUARD_PENALTY);
+    });
+
+    test("target's ally in another zone: no penalty", () => {
+      const state = guardState();
+      state.tributes[2]!.position = "forest";
+      expect(guardPenalty(state, state.tributes[0]!, state.tributes[1]!)).toBe(0);
+    });
+
+    test("target's ally dead: no penalty", () => {
+      const state = guardState();
+      markDead(state, 2, 0);
+      expect(guardPenalty(state, state.tributes[0]!, state.tributes[1]!)).toBe(0);
+    });
+
+    test("target with no ally: no penalty", () => {
+      const state = guardState();
+      state.alliances = [];
+      expect(guardPenalty(state, state.tributes[0]!, state.tributes[1]!)).toBe(0);
+    });
+
+    test("the attacker is the target's ally (a betrayal): no penalty", () => {
+      const state = guardState();
+      expect(guardPenalty(state, state.tributes[2]!, state.tributes[1]!)).toBe(0);
+    });
+
+    test("over the same seeds, a guarded target is hit less often, and never hit when the unguarded one isn't", () => {
+      let guardedHits = 0;
+      let unguardedHits = 0;
+      for (let seed = 0; seed < 60; seed++) {
+        const outcome = (guarded: boolean) => {
+          const before = createMatch(makeConfig({ seed }));
+          placeAll(before, "centre");
+          if (guarded) before.alliances = [{ allianceId: "a-1", memberIds: ["t2", "t3"] }];
+          const { events } = resolveRound(before, {
+            t1: { type: "hunt", targetId: "t2" },
+            t2: { type: "rest" },
+            t3: { type: "rest" },
+          });
+          return findEvent(events, "TributeAttacked", (e) => e.attackerId === "t1")!.outcome;
+        };
+        const guarded = outcome(true);
+        const unguarded = outcome(false);
+        if (guarded === "hit") {
+          guardedHits++;
+          expect(unguarded).toBe("hit");
+        }
+        if (unguarded === "hit") unguardedHits++;
+      }
+      expect(guardedHits).toBeLessThan(unguardedHits);
     });
   });
 });

@@ -282,4 +282,63 @@ describe("matchEnd", () => {
 
     expect(result).toBeNull();
   });
+
+  // Last to die: in a draw, whoever died later in the round wins, before hp or kills.
+  test("draw: the tribute who died later in the round wins (rule lastToDie), even with fewer kills", () => {
+    const match = createMatch(makeConfig({ tributes: makeTributes(3) }));
+    markDead(match, 0, 5); // t1 died in an earlier round
+    markDead(match, 1, 6);
+    markDead(match, 2, 6);
+    match.round = 6;
+    match.tributes[1]!.kills = 4; // t2: the bigger killer, died first this round
+    match.tributes[2]!.kills = 1; // t3: killed t2, then died later in the round
+
+    const result = checkMatchEnd(
+      match.round,
+      { t1: 0, t2: 100, t3: 20 },
+      match.tributes,
+      createRng(0),
+      ["t2", "t3"],
+    );
+
+    expect(result).toMatchObject({
+      kind: "tiebreak",
+      cause: "draw",
+      winnerId: "t3",
+      rule: "lastToDie",
+      placements: ["t3", "t2", "t1"],
+    });
+  });
+
+  test("in a real round, a killer who then dies to sudden death beats the tribute they killed", () => {
+    const match = createMatch(
+      makeConfig({ arenaId: "placeholder-events", tributes: makeTributes(2) }),
+    );
+    match.round = 9;
+    match.closedZoneIds = ["ridge", "river", "forest"];
+    match.finalZoneFrom = 8; // round 10 is 2 rounds in: 10 damage
+    for (const t of match.tributes) t.position = "centre";
+    match.tributes[0]!.hp = 5; // t1: dies to sudden death after the hunt
+    match.tributes[0]!.stats.agility = 10;
+    match.tributes[0]!.stats.strength = 10;
+    match.tributes[1]!.hp = 8; // t2: more hp at the start of the round than t1, killed by t1
+    match.tributes[1]!.stats.agility = 1;
+    match.tributes[1]!.kills = 3;
+
+    let checked = 0;
+    for (let seed = 0; seed < 40 && checked === 0; seed++) {
+      const before = structuredClone(match);
+      before.rngState = createMatch(makeConfig({ seed, arenaId: "placeholder-events", tributes: makeTributes(2) })).rngState;
+      const { events } = resolveRound(before, {
+        t1: { type: "hunt", targetId: "t2" },
+        t2: { type: "hide" },
+      });
+      const killed = filterEvents(events, "TributeDied", (e) => e.victimId === "t2" && e.cause.kind === "attack");
+      if (killed.length === 0) continue;
+      checked++;
+      const ended = filterEvents(events, "MatchEnded")[0]!;
+      expect(ended.result).toMatchObject({ kind: "tiebreak", cause: "draw", winnerId: "t1", rule: "lastToDie" });
+    }
+    expect(checked).toBe(1);
+  });
 });

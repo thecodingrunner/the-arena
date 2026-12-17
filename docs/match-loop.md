@@ -37,6 +37,7 @@ The end check and tie-break
 - if there is one tribute alive, the MatchEnded event will be emitted once with the match results of kind "lastStanding"
 - if there are more than one tributes alive and the max round limit is reached, the MatchEnded event will be emitted with the match results of kind "tiebreak" and cause "timeout"
 - if there are 0 alive after the round, the MatchEnded event will be emitted with the match results of kind "tiebreak" and cause "draw"
+- in a draw, the tribute who died later in the round wins (rule "lastToDie"), before hp or kills
 - in a tiebreak ending, the tribute with the greater hp at the start of the round will win
 - in a tiebreak ending, with both tributes of equal hp at the start of the round, the tribute with the most kills will win
 - in a tiebreak ending, with both tributes of equal hp and kills, higher endurance wins more often, but the lower one still wins sometimes

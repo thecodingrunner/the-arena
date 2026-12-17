@@ -24,6 +24,7 @@ import {
 } from "@arena/shared";
 import { MAX_TAG_LENGTH, MAX_TAGS_PER_TRIBUTE } from "./convertTagUpdates";
 import {
+  ALLY_GUARD_PENALTY,
   CLOSURE_INTERVAL,
   COVER_NEUTRAL,
   HEALTH_PER_REST,
@@ -59,6 +60,7 @@ You can lose health by being attacked by other tributes, or from hunger
 You can only move to adjacent zones, and some paths are one-way
 You can only have one ally, offers last one round, hunting withdraws an offer
 An ally can't attack you unless they betray you first
+An ally guards you: while your ally is alive in your zone, attacks on you have ${Math.round(ALLY_GUARD_PENALTY * 100)}% less chance to hit (and the same for attacks on them while you're with them)
 a betrayal is an attack on your ally, with a +${Math.round(SURPRISE_HIT_BONUS * 100)}% surprise bonus to hit
 a hit pin them (they can't fight back that round)
 the only way out of an alliance is betrayal or death

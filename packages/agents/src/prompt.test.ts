@@ -11,6 +11,7 @@ import {
   weaponSection,
 } from "./prompt";
 import {
+  ALLY_GUARD_PENALTY,
   BADLY_HURT_AT_HP,
   CLOSURE_INTERVAL,
   COVER_NEUTRAL,
@@ -213,6 +214,17 @@ describe("prompt", () => {
     expect(prompt).toContain(`healthy (above ${WOUNDED_AT_HP}hp)`);
     expect(prompt).toContain(`badly hurt (${BADLY_HURT_AT_HP}hp or less)`);
     expect(prompt).toContain(`Killing a tribute lets you take their supplies: -${KILL_SPOILS_HUNGER} hunger`);
+  });
+
+  test("rules explain the ally guard, using ALLY_GUARD_PENALTY", () => {
+    const prompt = buildSystemPrompt({
+      name: "tributeOne",
+      personality: "Cautious and observant.",
+      stats: { strength: 5, agility: 5, charisma: 5, endurance: 5, intelligence: 5, stealth: 5 },
+    });
+    expect(prompt).toContain(
+      `while your ally is alive in your zone, attacks on you have ${Math.round(ALLY_GUARD_PENALTY * 100)}% less chance to hit`,
+    );
   });
 
   test("rules explain sudden death and the last-two alliance rule, using SUDDEN_DEATH_STEP", () => {

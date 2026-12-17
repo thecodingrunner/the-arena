@@ -32,6 +32,7 @@ All numbers above are named constants, to be tuned during playtesting (step 12).
 ### Ending rules
 A match comes to an end when the maximum number of rounds is reached, or the number of tributes left is less than two. If there is a tiebreak, the winner will be decided by the following chain:
 hp at start of round -> kills -> endurance roll (with a seeded shuffle under it so ties can't happen)
+Draws (everyone left died in the same round) are decided first by **last to die** (2026-12-17): the tribute whose `TributeDied` came later in the round wins (`rule: "lastToDie"`). Why: with sudden death, a tribute could kill their rival and then die to sudden death in the same round, and the old chain gave the win to the tribute they had killed. The chain above still decides timeouts, where nobody died.
 When the match comes to an end, the MatchEnded event is emitted with the MatchEnded data
 
 ### Context snapshot and perception

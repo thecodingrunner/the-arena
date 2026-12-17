@@ -32,6 +32,10 @@ export const KILL_SPOILS_HUNGER = 30;
 // A hard deadline that resting can't outlast (rest heals HEALTH_PER_REST a round).
 export const SUDDEN_DEATH_STEP = 5;
 
+// Allies guard each other: an attack on a tribute whose ally is alive in the same zone
+// has this much less chance to hit. Never applies to the ally themself (a betrayal).
+export const ALLY_GUARD_PENALTY = 0.15;
+
 // What another tribute's hp looks like from the outside: exact hp stays private,
 // but "Tributes here" shows a rough condition. hp at or below each line.
 export const WOUNDED_AT_HP = 60;

@@ -1,4 +1,5 @@
 import {
+  ALLY_GUARD_PENALTY,
   arenaDefinitions,
   suddenDeathHazard,
   SUDDEN_DEATH_STEP,
@@ -314,7 +315,16 @@ export function resolveRound(
     }
   }
 
-  const matchEnd = checkMatchEnd(copiedGameState.round, startHp, tributes, rng);
+  const deathOrder = events
+    .filter((e) => e.type === "TributeDied")
+    .map((e) => e.victimId);
+  const matchEnd = checkMatchEnd(
+    copiedGameState.round,
+    startHp,
+    tributes,
+    rng,
+    deathOrder,
+  );
 
   if (matchEnd) {
     emitEvent({
@@ -859,6 +869,18 @@ function chooseWeapon(tribute: Tribute): {
   return { instance: weaponInstance, definition: weaponDefinition };
 }
 
+// ALLY_GUARD_PENALTY when the target's ally is alive in the target's zone, and isn't the attacker.
+export function guardPenalty(
+  state: GameState,
+  attacker: Tribute,
+  target: Tribute,
+): number {
+  const allyId = allyOf(state, target.tributeId);
+  if (allyId === null || allyId === attacker.tributeId) return 0;
+  const ally = state.tributes.find((t) => t.tributeId === allyId)!;
+  return ally.alive && ally.position === target.position ? ALLY_GUARD_PENALTY : 0;
+}
+
 export function hitChance(
   attacker: Tribute,
   victim: Tribute,
@@ -963,7 +985,12 @@ function resolveAttack(
     chooseWeapon(attacker);
 
   const hit = rng.chance(
-    hitChance(attacker, target, weaponDefinition, hitBonus),
+    hitChance(
+      attacker,
+      target,
+      weaponDefinition,
+      hitBonus - guardPenalty(ctx.copiedGameState, attacker, target),
+    ),
   );
 
   emitAttack(hit ? "hit" : "missed", weaponDefinition.weaponDefinitionId);
